@@ -128,7 +128,10 @@ android {
             ndk {
                 //noinspection ChromeOsAbiSupport
                 abiFilters "x86_64", "armeabi-v7a", "arm64-v8a"
-                debugSymbolLevel 'FULL'
+                // EPIC World: the APKs carry no native debug symbols. FULL kept the Go core's
+                // whole symbol table inside every lib*.so, which made each APK (and the
+                // universal one, all three ABIs together) tens of megabytes bigger.
+                debugSymbolLevel 'NONE'
             }
         }
     }

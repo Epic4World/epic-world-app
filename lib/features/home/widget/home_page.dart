@@ -1,7 +1,6 @@
 import 'package:gap/gap.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
-import 'package:hiddify/features/home/widget/app_routing_shortcut.dart';
 import 'package:hiddify/features/home/widget/connection_button.dart';
 import 'package:hiddify/features/home/widget/live_ping_badge.dart';
 import 'package:hiddify/features/home/widget/server_picker.dart';
@@ -18,8 +17,7 @@ import 'package:material_ui/material_ui.dart';
 /// the live ping of the server connected to under it, the three buttons of the server list (ping
 /// test, updating the subscription, speed test), the automatic choice and every server of the
 /// subscription with their flags and pings. The connect button belongs to the page and scrolls
-/// away with it. At the bottom, on Android only, the VPN-apps shortcut stays one tap away.
-/// Everything else (connections, logs, the leak test, quick settings) is out of sight here; its
+/// away with it. Everything else (connections, logs, the leak test, quick settings) is out of sight here; its
 /// routes stay. On Windows the two connection modes, TUN and the system proxy, sit in a pill
 /// right under the ping badge, so the mode can be changed at any moment without opening quick
 /// settings.
@@ -67,11 +65,6 @@ class HomePage extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  if (PlatformUtils.isAndroid)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
-                      child: _HomeBottomActions(),
-                    ),
                 ],
               ),
             ),
@@ -103,18 +96,6 @@ class _HomeHeader extends ConsumerWidget {
         ),
       ],
     );
-  }
-}
-
-/// What stays at the bottom of the page, always one tap away, on Android only: the shortcut to
-/// App-based routing's app list ([AppRoutingShortcutButton]). Adding a subscription is the + in
-/// the header now, so nothing else sits down here.
-class _HomeBottomActions extends StatelessWidget {
-  const _HomeBottomActions();
-
-  @override
-  Widget build(BuildContext context) {
-    return const AppRoutingShortcutButton();
   }
 }
 
