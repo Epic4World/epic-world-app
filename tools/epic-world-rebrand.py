@@ -3,6 +3,9 @@ import re, json, os, math
 REPORT = []
 def note(msg): REPORT.append(msg)
 
+# a single backslash, spelled without a source-level escape (the Makefile's line continuation)
+BS = chr(92)
+
 def edit_exact(rel, pairs):
     src = open(rel, encoding='utf-8').read()
     for old, new, want in pairs:
@@ -41,7 +44,6 @@ def circle(cx, cy, r):
             "C{cx2},{cyk2} {cxk2},{cy1} {cx},{cy1} C{cxk},{cy1} {cx1},{cyk2} {cx1},{cy} Z").format(
         cx1=f(cx+r), cx=f(cx), cx2=f(cx-r), cxk=f(cx+k), cxk2=f(cx-k),
         cy=f(cy), cy1=f(cy-r), cy2=f(cy+r), cyk=f(cy+k), cyk2=f(cy-k))
-
 def ellipse(cx, cy, rx, ry):
     kx, ky = K*rx, K*ry
     return ("M{cxr},{cy} C{cxr},{cyk} {cxkx},{cyr} {cx},{cyr} C{cxkx2},{cyr} {cxl},{cyk} {cxl},{cy} "
@@ -204,13 +206,13 @@ edit_exact('windows/scripts/configure_windows_signing.ps1', [
 edit_exact('Makefile', [
     ('WINDOWS_PORTABLE_LAUNCHER=build/windows/x64/launcher/Release/HiddifyPortableLauncher.exe',
      'WINDOWS_PORTABLE_LAUNCHER=build/windows/x64/launcher/Release/EPICWorldPortableLauncher.exe', 1),
-    ('mkdir -p Hiddify/app; \\', 'mkdir -p EPICWorld/app; \\', 1),
-    ('unzip -q "$$ZIP_FILE" -d Hiddify/app/; \\', 'unzip -q "$$ZIP_FILE" -d EPICWorld/app/; \\', 1),
-    ('cp "$$LAUNCHER" Hiddify/Hiddify.exe; \\', 'cp "$$LAUNCHER" EPICWorld/EPICWorld.exe; \\', 1),
-    ('7z a -tzip -bso0 -bsp0 "$$FILE_NAME.zip" Hiddify; \\', '7z a -tzip -bso0 -bsp0 "$$FILE_NAME.zip" EPICWorld; \\', 1),
-    ("Compress-Archive -Path Hiddify -DestinationPath '$$FILE_NAME.zip' -Force; \\\\",
-     "Compress-Archive -Path EPICWorld -DestinationPath '$$FILE_NAME.zip' -Force; \\\\", 1),
-    ('rm -rf Hiddify; \\', 'rm -rf EPICWorld; \\', 1),
+    ('mkdir -p Hiddify/app; ' + BS, 'mkdir -p EPICWorld/app; ' + BS, 1),
+    ('unzip -q "$$ZIP_FILE" -d Hiddify/app/; ' + BS, 'unzip -q "$$ZIP_FILE" -d EPICWorld/app/; ' + BS, 1),
+    ('cp "$$LAUNCHER" Hiddify/Hiddify.exe; ' + BS, 'cp "$$LAUNCHER" EPICWorld/EPICWorld.exe; ' + BS, 1),
+    ('7z a -tzip -bso0 -bsp0 "$$FILE_NAME.zip" Hiddify; ' + BS, '7z a -tzip -bso0 -bsp0 "$$FILE_NAME.zip" EPICWorld; ' + BS, 1),
+    ("Compress-Archive -Path Hiddify -DestinationPath '$$FILE_NAME.zip' -Force; " + BS,
+     "Compress-Archive -Path EPICWorld -DestinationPath '$$FILE_NAME.zip' -Force; " + BS, 1),
+    ('rm -rf Hiddify; ' + BS, 'rm -rf EPICWorld; ' + BS, 1),
     ('# The portable zip unpacks to Hiddify\\Hiddify.exe (windows/launcher) and Hiddify\\app\\ (the',
      '# The portable zip unpacks to EPICWorld\\EPICWorld.exe (windows/launcher) and EPICWorld\\app\\ (the', 1),
     ('# Release tree); the app keeps its data in Hiddify\\data, so a new release replaces only app\\.',
