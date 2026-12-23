@@ -53,7 +53,7 @@ final _localeOrder = [
   ...AppLocale.values.where((e) => e != AppLocale.en && e != AppLocale.fa),
 ];
 
-/// The language's flag (Persian's with the lion and sun); none for a language without one.
+/// The language's flag (Persian's as plain green-white-red bands); none for a language without one.
 Widget? _localeFlag(AppLocale locale, {double size = 32}) =>
     locale.flagCountryCode.isEmpty ? null : IPCountryFlag(countryCode: locale.flagCountryCode, size: size);
 

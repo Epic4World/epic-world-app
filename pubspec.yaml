@@ -172,8 +172,8 @@ flutter:
     # - assets/core/geoip.db
     # - assets/core/geosite.db
     - assets/images/logo.svg
-    # Iran's lion and sun flag, which world_flags doesn't have
-    - assets/images/ir_shir.svg
+    # EPIC World: Iran's flag as plain green-white-red bands, no emblem
+    - assets/images/ir.svg
     # provider and support-link logos (Simple Icons SVGs; Azure, AWS, Oracle from its v10)
     - assets/images/orgs/
     - assets/images/tray_icon.ico
@@ -213,7 +213,7 @@ flutter:
           weight: 500
         - asset: assets/fonts/Hiddify-Bold.ttf
           weight: 700
-    # the flags (Iran's as the lion and sun), the theme's fallback font (assets/fonts/emoji_source.txt)
+    # the flag emojis, the theme's fallback font (assets/fonts/emoji_source.txt)
     - family: Emoji
       fonts:
         - asset: assets/fonts/Emoji.ttf

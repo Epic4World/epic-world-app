@@ -222,8 +222,20 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
                       ],
                     ),
                   );
+                  // EPIC World: every screen's text a little smaller (about a tenth). The system's
+                  // own scale (accessibility text size) is kept, times [epicTextScaleFactor]; a
+                  // nonlinear scaler is read at 14 sp, the size most text is near.
+                  final scale = MediaQuery.of(context);
+                  final sized = MediaQuery(
+                    data: scale.copyWith(
+                      textScaler: TextScaler.linear(
+                        epicTextScaleFactor * scale.textScaler.scale(14) / 14,
+                      ),
+                    ),
+                    child: content,
+                  );
                   if (kDebugMode && _debugAccessibility) {
-                    return AccessibilityTools(checkFontOverflows: true, child: content);
+                    return AccessibilityTools(checkFontOverflows: true, child: sized);
                   }
                   return AnnotatedRegion<SystemUiOverlayStyle>(
                     // The page draws behind the bars, but with 3-button navigation, and with
@@ -239,7 +251,7 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
                           ? Brightness.light
                           : Brightness.dark,
                     ),
-                    child: content,
+                    child: sized,
                   );
                 },
               ),

@@ -463,13 +463,14 @@ class _FlagDiagonal extends CustomPainter {
   bool shouldRepaint(_FlagDiagonal oldDelegate) => oldDelegate.color != color || oldDelegate.direction != direction;
 }
 
-/// The flag of [countryCode] as a [size] square, clipped to [shape] (square when null). Iran shows
-/// the lion and sun, which world_flags doesn't have; every other country comes from world_flags,
-/// drawn square with its proportions kept; an unknown code shows an empty square.
+/// The flag of [countryCode] as a [size] square, clipped to [shape] (square when null). EPIC
+/// World draws Iran from the app's own asset as plain green-white-red bands with no emblem; every
+/// other country comes from world_flags, drawn square with its proportions kept; an unknown code
+/// shows an empty square.
 Widget countryFlag(String countryCode, {double size = 48, ShapeBorder? shape = const CircleBorder()}) {
   final country = WorldCountry.maybeFromCodeShort(countryCode);
   final Widget flag = countryCode.toLowerCase() == "ir"
-      ? Assets.images.irShir.svg(width: size, height: size, fit: BoxFit.cover)
+      ? Assets.images.ir.svg(width: size, height: size, fit: BoxFit.cover)
       : country == null
       ? SizedBox.square(dimension: size)
       : CountryFlag.simplified(country, height: size, width: size, aspectRatio: 1);

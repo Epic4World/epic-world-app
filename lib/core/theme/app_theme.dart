@@ -4,6 +4,10 @@ import 'package:hiddify/core/theme/theme_extensions.dart';
 import 'package:hiddify/gen/fonts.gen.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// EPIC World: how much smaller than the system's scale all of the app's text is drawn, on Android
+/// and Windows alike. Applied once, over every screen, in [App]'s builder.
+const double epicTextScaleFactor = 0.9;
+
 class AppTheme {
   AppTheme(this.mode, this.fontFamily);
   final AppThemeMode mode;
@@ -11,8 +15,8 @@ class AppTheme {
 
   /// Fonts tried, before the system's, for what a style's own font has no glyph for: the app's font,
   /// so Persian in a text with another font (monospace) is still Shabnam, then the flag font, so a
-  /// flag emoji is the same on every platform and Iran's is the lion and sun. Its line box fits in
-  /// the app font's: a flag does not make a line taller.
+  /// flag emoji is the same on every platform. Its line box fits in the app font's: a flag does not
+  /// make a line taller.
   static const fontFamilyFallback = [FontFamily.hiddify, FontFamily.emoji];
 
   ThemeData lightTheme(ColorScheme? lightColorScheme) {

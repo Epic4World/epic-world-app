@@ -7,8 +7,8 @@ import 'package:hiddify/gen/fonts.gen.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  // every language uses the app's font (Roboto's Latin, Shabnam's Persian), then the flag font (Iran's
-  // as the lion and sun), also for a style with a font of its own (monospace)
+  // every language uses the app's font (Roboto's Latin, Shabnam's Persian), then the flag font,
+  // also for a style with a font of its own (monospace)
   for (final locale in [AppLocale.en, AppLocale.fa]) {
     test('every text style of the ${locale.languageCode} theme falls back to the app font', () {
       final theme = AppTheme(AppThemeMode.light, locale.preferredFontFamily);

@@ -44,7 +44,7 @@ extension AppLocaleX on AppLocale {
 
   /// The country whose flag stands for the language in the language picker: for a language spoken
   /// in several countries, the one it comes from or is most spoken in. Persian has Iran's, which
-  /// [IPCountryFlag] draws with the lion and sun.
+  /// [IPCountryFlag] draws as plain green-white-red bands (EPIC World).
   String get flagCountryCode => switch (flutterLocale.toString()) {
     "ar" => "sa",
     "en" => "gb",

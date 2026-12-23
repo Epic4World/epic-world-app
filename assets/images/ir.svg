@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- EPIC World: Iran's flag as plain green, white and red bands, with no emblem or symbol. -->
+  <rect width="512" height="167" fill="#6da544" />
+  <rect y="167" width="512" height="178" fill="#eee" />
+  <rect y="345" width="512" height="167" fill="#d80027" />
+</svg>

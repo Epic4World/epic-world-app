@@ -16,7 +16,7 @@ void main() {
 
   test("every language's flag is drawn", () {
     for (final locale in AppLocale.values) {
-      // IPCountryFlag draws Iran with the lion and sun from the app's assets
+      // IPCountryFlag draws Iran from the app's own plain tricolor asset
       if (locale.flagCountryCode == 'ir') continue;
       expect(WorldCountry.maybeFromCodeShort(locale.flagCountryCode), isNotNull, reason: locale.name);
     }

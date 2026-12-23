@@ -451,8 +451,8 @@ class _RouteLink extends StatelessWidget {
   );
 }
 
-/// A circle flag, or a globe where the country is not known; Iran's with the lion and sun, as
-/// elsewhere in the app.
+/// A circle flag, or a globe where the country is not known; Iran's as plain green-white-red
+/// bands, as elsewhere in the app.
 class _Flag extends StatelessWidget {
   const _Flag(this.countryCode, {this.size = 24});
   final String countryCode;
