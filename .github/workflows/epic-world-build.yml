@@ -150,6 +150,7 @@ jobs:
           python tools/epic-world-i18n.py
           python tools/epic-world-branding.py
           python tools/epic-world-icon.py
+          python tools/epic-world-windows-fix.py
 
       - uses: ./.github/actions/setup-flutter
         with:
@@ -182,6 +183,7 @@ jobs:
           name: epic-world-windows
           path: out
           retention-days: 5
+          compression-level: 0
           if-no-files-found: warn
 
       - name: Publish the Windows packages as a release
