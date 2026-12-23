@@ -16,7 +16,6 @@ import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
 import 'package:hiddify/core/theme/app_theme.dart';
-import 'package:hiddify/core/theme/system_color_schemes.dart';
 import 'package:hiddify/core/theme/theme_preferences.dart';
 import 'package:hiddify/core/utils/low_battery.dart';
 import 'package:hiddify/core/widget/ambient_motion.dart';
@@ -73,8 +72,8 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     final locale = ref.watch(localePreferencesProvider);
     final themeMode = ref.watch(themePreferencesProvider);
     final theme = AppTheme(themeMode, locale.preferredFontFamily);
-    // read by bootstrap before the first frame, so the app does not start in the default blue (#2862)
-    final systemColors = ref.watch(systemColorSchemesProvider).value;
+    // EPIC World: the app keeps its own orange theme instead of the phone's wallpaper colours
+    // (Material You), so every screen looks the same on every device.
     final upgrader = ref.watch(upgraderProvider);
     // A window moved to a display of its own (DeX, an external monitor) or back changes what
     // the device is without a restart, so the form factor read at startup goes stale: ask again
@@ -192,8 +191,8 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
                 localizationsDelegates: appLocalizationsDelegates,
                 debugShowCheckedModeBanner: false,
                 themeMode: themeMode.flutterThemeMode,
-                theme: theme.lightTheme(systemColors?.light),
-                darkTheme: theme.darkTheme(systemColors?.dark),
+                theme: theme.lightTheme(null),
+                darkTheme: theme.darkTheme(null),
                 title: Constants.appName,
                 builder: (context, child) {
                   final theme = Theme.of(context);
