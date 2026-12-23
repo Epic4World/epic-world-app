@@ -42,15 +42,19 @@ import kotlinx.coroutines.CancellationException
 /**
  * The persistent notification of the running service.
  *
- * Title: the active profile. Text: the outbound in use, prefixed with the live speed when
- * "Display speed in notification" is on. Header: VPN or Proxy. Everything comes from the core
- * (SystemInfo), so a profile or outbound switched while connected shows up within one poll.
+ * Title: the app's own name, EPIC World (the subscription's name is not shown). Text: the
+ * outbound in use, prefixed with the live speed when "Display speed in notification" is on.
+ * Header: VPN or Proxy. Everything but the title comes from the core (SystemInfo), so an
+ * outbound switched while connected shows up within one poll.
  * Polling stops while the screen is off and nothing is re-posted when nothing changed.
  */
 class ServiceNotification(private val status: MutableLiveData<Status>, private val service: Service) : BroadcastReceiver() {
     companion object {
         private const val notificationId = 1
         private const val notificationChannel = "service"
+
+        /** The fork's own name: the notification says EPIC World, never the subscription's name. */
+        private const val appName = "EPIC World"
         private const val speedInterval = 1_000L
         private const val idleInterval = 5_000L
         val flags =
@@ -135,7 +139,7 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
     fun show(profileName: String, @StringRes contentTextId: Int) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Application.notification.createNotificationChannel(
-                NotificationChannel(notificationChannel, "hiddify service", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(notificationChannel, appName, NotificationManager.IMPORTANCE_LOW)
             )
         }
         synchronized(lock) {
@@ -151,7 +155,7 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
         synchronized(lock) {
             if (!active) return
             // the kill switch can change while connected: the Stop button follows it
-            val next = Shown(profile.ifBlank { "Hiddify" }, text, header, KillSwitch.holdToStop)
+            val next = Shown(appName, text, header, KillSwitch.holdToStop)
             if (!foreground && next == shown) return
             shown = next
             val built = notificationBuilder
