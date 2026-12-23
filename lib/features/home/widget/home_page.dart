@@ -5,7 +5,9 @@ import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/features/home/widget/connection_button.dart';
 import 'package:hiddify/features/home/widget/live_ping_badge.dart';
 import 'package:hiddify/features/home/widget/server_picker.dart';
+import 'package:hiddify/features/home/widget/service_mode_toggle.dart';
 import 'package:hiddify/features/home/widget/usage_bar.dart';
+import 'package:hiddify/utils/platform_utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +19,9 @@ import 'package:material_ui/material_ui.dart';
 /// subscription, speed test), the automatic choice and every server of the subscription with
 /// their flags and pings. The connect button belongs to the page and scrolls away with it; only
 /// adding a subscription stays at the bottom, always one tap away. Everything else (connections,
-/// logs, the leak test, quick settings) is out of sight here; its routes stay.
+/// logs, the leak test, quick settings) is out of sight here; its routes stay. On Windows the two
+/// connection modes, TUN and the system proxy, sit in a pill right under the ping badge, so the
+/// mode can be changed at any moment without opening quick settings.
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
@@ -33,31 +37,36 @@ class HomePage extends ConsumerWidget {
               constraints: const BoxConstraints(maxWidth: 560),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: const [
+                children: [
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Gap(8),
-                          _HomeHeader(),
-                          Gap(8),
+                          const Gap(8),
+                          const _HomeHeader(),
+                          const Gap(8),
                           // EPIC World: how much of the subscription's traffic is used
-                          SubscriptionUsageBar(),
-                          Gap(2),
-                          ConnectionButton(),
+                          const SubscriptionUsageBar(),
+                          const Gap(2),
+                          const ConnectionButton(),
                           // EPIC World: the live ping of the connected server, right under the button
-                          LivePingBadge(),
-                          Gap(12),
+                          const LivePingBadge(),
+                          // EPIC World, Windows: TUN or the system proxy, a tap away while connected
+                          if (PlatformUtils.isWindows) ...[
+                            const Gap(10),
+                            const Center(child: ServiceModeToggle()),
+                          ],
+                          const Gap(12),
                           // EPIC World: the servers of the subscription, in the same scroll
-                          ServerListPanel(),
-                          Gap(18),
+                          const ServerListPanel(),
+                          const Gap(18),
                         ],
                       ),
                     ),
                   ),
-                  Padding(
+                  const Padding(
                     padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
                     child: _AddProfileButton(),
                   ),

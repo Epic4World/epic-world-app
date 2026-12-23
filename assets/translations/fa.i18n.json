@@ -108,7 +108,11 @@
       "quickSettingsEdit": "تنظیم‌هایی را که اینجا دیده می‌شوند انتخاب کنید",
       "quickSettingsCustomize": "سفارشی‌سازی",
       "quickSettingsEditDone": "تمام",
-      "tapProfileToSwitch": "برای جابه‌جایی پروفایل، روی پروفایل بزنید"
+      "tapProfileToSwitch": "برای جابه‌جایی پروفایل، روی پروفایل بزنید",
+      "serviceModeToggle": {
+        "tun": "تانل (VPN)",
+        "systemProxy": "پروکسی سیستم"
+      }
     },
     "homeWidget": {
       "openApp": "باز کردن هیدیفای",
