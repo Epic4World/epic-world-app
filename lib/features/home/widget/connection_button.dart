@@ -144,12 +144,12 @@ class ConnectionButton extends HookConsumerWidget {
       buttonColor: switch (look) {
         _Look.connected when degraded => _degradedColor,
         // the traffic waits for the chain hop: still on its way
-        _Look.connected when hopPending => const Color(0xFF455FE9),
+        _Look.connected when hopPending => const Color(0xFFFF751F),
         _Look.connected => buttonTheme.connectedColor!,
         _Look.noProxies => const Color.fromARGB(255, 185, 176, 103),
         _Look.failed => Colors.red,
         // the logo's own blue while the connection is on its way
-        _Look.connecting || _Look.waiting || _Look.hotReloading || _Look.disconnecting => const Color(0xFF455FE9),
+        _Look.connecting || _Look.waiting || _Look.hotReloading || _Look.disconnecting => const Color(0xFFFF751F),
         _ => buttonTheme.idleColor!,
       },
       image: switch (look) {
@@ -289,7 +289,7 @@ class _ConnectionButton extends HookWidget {
   final AssetGenImage image;
   final bool useImage;
 
-  static const _size = 148.0;
+  static const _size = 172.0;   // EPIC World: a bigger main button
 
   /// The button is drawn a little smaller than its full design, so it leads the page without
   /// filling it.
@@ -609,7 +609,7 @@ class _ConnectionButton extends HookWidget {
         Gap(24 * scale),
         Column(
           children: [
-            AnimatedText(label, style: theme.textTheme.titleMedium),
+            AnimatedText(label, style: theme.textTheme.titleMedium?.copyWith(fontSize: 20, fontWeight: FontWeight.w600)),
             AnimatedSwitcher(
               layoutBuilder: uniqueKeysLayout(),
               duration: const Duration(milliseconds: 250),
