@@ -2,6 +2,7 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
+import 'package:hiddify/features/home/widget/app_routing_shortcut.dart';
 import 'package:hiddify/features/home/widget/connection_button.dart';
 import 'package:hiddify/features/home/widget/live_ping_badge.dart';
 import 'package:hiddify/features/home/widget/server_picker.dart';
@@ -68,7 +69,7 @@ class HomePage extends ConsumerWidget {
                   ),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
-                    child: _AddProfileButton(),
+                    child: _HomeBottomActions(),
                   ),
                 ],
               ),
@@ -101,8 +102,26 @@ class _HomeHeader extends ConsumerWidget {
   }
 }
 
-/// The one action that stays at the bottom of the page: adding a subscription. Its word is kept
-/// small so the button itself stays compact and leaves the room to the servers.
+/// What stays at the bottom of the page, always one tap away: adding a subscription, and on
+/// Android the shortcut to App-based routing's app list ([AppRoutingShortcutButton]) beside it.
+class _HomeBottomActions extends StatelessWidget {
+  const _HomeBottomActions();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!PlatformUtils.isAndroid) return const _AddProfileButton();
+    return const Row(
+      children: [
+        Expanded(child: _AddProfileButton()),
+        Gap(8),
+        AppRoutingShortcutButton(),
+      ],
+    );
+  }
+}
+
+/// Adding a subscription. Its word is kept small so the button itself stays compact and leaves
+/// the room to the servers.
 class _AddProfileButton extends ConsumerWidget {
   const _AddProfileButton();
 

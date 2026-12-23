@@ -104,6 +104,7 @@
   "pages": {
     "home": {
       "title": "خانه",
+      "appRoutingShortcut": "برنامه‌های VPN",
       "quickSettings": "تنظیمات سریع",
       "quickSettingsEdit": "تنظیم‌هایی را که اینجا دیده می‌شوند انتخاب کنید",
       "quickSettingsCustomize": "سفارشی‌سازی",

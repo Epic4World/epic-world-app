@@ -104,6 +104,7 @@
   "pages": {
     "home": {
       "title": "Home",
+      "appRoutingShortcut": "VPN apps",
       "quickSettings": "Quick settings",
       "quickSettingsEdit": "Choose the settings this sheet shows",
       "quickSettingsCustomize": "Customize",
