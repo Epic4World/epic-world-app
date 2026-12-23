@@ -72,6 +72,8 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     final locale = ref.watch(localePreferencesProvider);
     final themeMode = ref.watch(themePreferencesProvider);
     final theme = AppTheme(themeMode, locale.preferredFontFamily);
+    // EPIC World: the font size chosen in Settings, multiplied on the app's own text scale below
+    final fontScale = ref.watch(Preferences.epicFontScale);
     // EPIC World: the app keeps its own orange theme instead of the phone's wallpaper colours
     // (Material You), so every screen looks the same on every device.
     final upgrader = ref.watch(upgraderProvider);
@@ -223,13 +225,14 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
                     ),
                   );
                   // EPIC World: every screen's text a little smaller (about a tenth). The system's
-                  // own scale (accessibility text size) is kept, times [epicTextScaleFactor]; a
-                  // nonlinear scaler is read at 14 sp, the size most text is near.
+                  // own scale (accessibility text size) is kept, times [epicTextScaleFactor] and the
+                  // user's own font size ([Preferences.epicFontScale], the Font size slider in
+                  // Settings); a nonlinear scaler is read at 14 sp, the size most text is near.
                   final scale = MediaQuery.of(context);
                   final sized = MediaQuery(
                     data: scale.copyWith(
                       textScaler: TextScaler.linear(
-                        epicTextScaleFactor * scale.textScaler.scale(14) / 14,
+                        epicTextScaleFactor * fontScale * scale.textScaler.scale(14) / 14,
                       ),
                     ),
                     child: content,

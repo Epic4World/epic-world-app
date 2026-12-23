@@ -128,7 +128,7 @@ class MyAdaptiveLayout extends HookConsumerWidget {
                 ? FocusScope(
                     node: navScopeNode,
                     child: NavigationBar(
-                      selectedIndex: navigationShell.currentIndex <= 1 ? navigationShell.currentIndex : 0,
+                      selectedIndex: navigationShell.currentIndex,
                       destinations: _navDests(_actions(t, showProfilesAction, isMobileBreakpoint)),
                       onDestinationSelected: (index) => _onTap(context, index),
                     ),
@@ -146,10 +146,12 @@ class MyAdaptiveLayout extends HookConsumerWidget {
   }
 
   List<ShellRouteAction> _actions(Translations t, bool showProfilesAction, bool isMobileBreakpoint) => [
-    // EPIC World: three destinations, no more (connections, logs and about are kept out of the
-    // navigation for beginners; their routes and pages still exist).
+    // EPIC World: home, routing (between the two on purpose, as a tab of its own) and settings;
+    // connections, logs and about are kept out of the navigation for beginners, their routes and
+    // pages still exist. The order matches the branches in routing_config_notifier.dart.
     ShellRouteAction(Icons.power_settings_new_rounded, t.pages.home.title),
     if (showProfilesAction && !isMobileBreakpoint) ShellRouteAction(Icons.view_list_rounded, t.pages.profiles.title),
+    ShellRouteAction(Icons.route_rounded, t.pages.settings.routing.title),
     ShellRouteAction(Icons.settings_rounded, t.pages.settings.title),
   ];
 

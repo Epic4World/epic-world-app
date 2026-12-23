@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // The shortcut at the bottom of the home page: the app list of App-based routing while it is on,
-// and its switch in Settings → Routing while it is off, as the app list doesn't work turned off.
+// and its switch in the Routing tab while it is off, as the app list doesn't work turned off.
 void main() {
   Future<void> pumpShortcut(WidgetTester tester, {required bool routingOn}) async {
     SharedPreferences.setMockInitialValues({'per_app_proxy_enabled': routingOn});
@@ -32,7 +32,7 @@ void main() {
         ),
         GoRoute(
           name: 'routingOptions',
-          path: '/routing-options',
+          path: '/routing',
           builder: (_, _) => const Text('the routing page'),
         ),
       ],

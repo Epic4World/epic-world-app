@@ -62,6 +62,15 @@ abstract class Preferences {
     <String>[],
   );
 
+  /// EPIC World: how big the app's text is drawn, a factor on the app's own text scale
+  /// (epicTextScaleFactor in app_theme.dart, applied in app.dart). The Font size slider in
+  /// Settings writes it; 1.0 is the size the app ships with.
+  static final epicFontScale = PreferencesNotifier.create<double, double>(
+    "epic_font_scale",
+    1.0,
+    validator: (value) => value >= 0.8 && value <= 1.4,
+  );
+
   static final windowMaximized = PreferencesNotifier.create<bool, bool>("window_maximized", false);
 
   /// Whether the proxy list shows the sleeping proxies keep top leaves at rest: open at first, then as the

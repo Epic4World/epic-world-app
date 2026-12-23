@@ -9,6 +9,7 @@ import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/features/settings/notifier/config_option/config_option_notifier.dart';
 import 'package:hiddify/features/settings/notifier/reset_tunnel/reset_tunnel_notifier.dart';
+import 'package:hiddify/features/settings/overview/sections/font_size_section.dart';
 import 'package:hiddify/hiddifycore/hiddify_core_service_provider.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -157,6 +158,8 @@ class SettingsPage extends HookConsumerWidget {
             subtitle: Text(t.pages.settings.subscription.subtitle),
             namedLocation: context.namedLocation('subscriptionOptions'),
           ),
+          // EPIC World: the size of the app's text, a slider of its own
+          const FontSizeSection(),
           const ChainSection(),
           const KillSwitchSection(),
           SettingsSection(

@@ -47,6 +47,7 @@ final branchesScope = <String, FocusScopeNode>{
   'home': FocusScopeNode(),
   'profiles': FocusScopeNode(),
   'connections': FocusScopeNode(),
+  'routing': FocusScopeNode(),
   'settings': FocusScopeNode(),
   'logs': FocusScopeNode(),
   'about': FocusScopeNode(),
@@ -60,12 +61,12 @@ final loadingConfig = RoutingConfig(
 // EPIC World: the branch order here is the order of the rail / navigation bar destinations
 // (my_adaptive_layout.dart), so a destination index and a branch index are the same number.
 String getNameOfBranch(bool isMobileBreakpoint, bool showProfilesAction, int index) => isMobileBreakpoint
-    ? ['home', 'settings'][index]
-    : ['home', if (showProfilesAction) 'profiles', 'settings'][index];
+    ? ['home', 'routing', 'settings'][index]
+    : ['home', if (showProfilesAction) 'profiles', 'routing', 'settings'][index];
 
 int getIndexOfBranch(bool isMobileBreakpoint, bool showProfilesAction, String name) => isMobileBreakpoint
-    ? ['home', 'settings'].indexOf(name)
-    : ['home', if (showProfilesAction) 'profiles', 'settings'].indexOf(name);
+    ? ['home', 'routing', 'settings'].indexOf(name)
+    : ['home', if (showProfilesAction) 'profiles', 'routing', 'settings'].indexOf(name);
 
 @Riverpod(keepAlive: true)
 class RoutingConfigNotifier extends _$RoutingConfigNotifier {
@@ -119,8 +120,13 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
           return '/home';
         } else if (url != null) {
           final uri = Uri.parse(url);
-          final path = uri.path + (uri.hasQuery ? "?${uri.query}" : "");
-          return path;
+          // EPIC World: routing has a tab of its own, so a link shared while it lived under
+          // settings (/settings/routing-options) is sent to it there, its query kept.
+          const moved = '/settings/routing-options';
+          final path = uri.path == moved || uri.path.startsWith('$moved/')
+              ? '/routing${uri.path.substring(moved.length)}'
+              : uri.path;
+          return path + (uri.hasQuery ? "?${uri.query}" : "");
         } else if (state.matchedLocation.contains('chain-options') &&
             (ref.watch(hasAnyProfileProvider).value == false)) {
           // Prevent showing chainOptions while hasAnyProfile == false
@@ -210,8 +216,79 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
                   ),
                 ],
               ),
+            // EPIC World: routing has a destination of its own, between Home and Settings, so the
+            // rules and the VPN-app list are one tap away on a phone and on a PC; everything
+            // inside keeps its name (routingOptions, rule, appList, ...) under /routing.
+            StatefulShellBranch(
+              routes: <GoRoute>[
+                GoRoute(
+                  name: 'routingOptions',
+                  path: '/routing',
+                  builder: (_, state) => FocusScope(
+                    node: branchesScope['routing'],
+                    child: RoutingOptionsPage(routeRule: state.uri.queryParameters['routeRule']),
+                  ),
+                  routes: <GoRoute>[
+                    GoRoute(
+                      name: 'rule',
+                      path: 'rule/:orderId',
+                      pageBuilder: (_, state) {
+                        final orderIdString = state.pathParameters['orderId']!;
+                        return customTransition(
+                          TransitionType.slide,
+                          state.pageKey,
+                          RulePage(ruleListOrder: orderIdString != 'new' ? int.tryParse(orderIdString) : null),
+                        );
+                      },
+                      onExit: (context, state) async {
+                        final t = ref.read(translationsProvider).requireValue;
+                        final orderId = int.tryParse(state.pathParameters['orderId']!);
+                        final isRuleEdited = ref.read(isRuleEditedProvider(orderId));
+                        if (orderId != null && isRuleEdited) {
+                          await ref.read(ruleNotifierProvider(orderId).notifier).save();
+                          ref
+                              .read(inAppNotificationControllerProvider)
+                              .showSuccessToast(t.common.msg.autoSave.success);
+                        }
+                        return true;
+                      },
+                      routes: <GoRoute>[
+                        GoRoute(
+                          name: 'genericList',
+                          path: 'generic-list/:ruleEnum',
+                          pageBuilder: (_, state) {
+                            final orderId = int.tryParse(state.pathParameters['orderId']!);
+                            final ruleEnum = RuleEnum.values.byName(state.pathParameters['ruleEnum']!);
+                            return customTransition(
+                              TransitionType.slide,
+                              state.pageKey,
+                              GenericListPage(ruleListOrder: orderId, ruleEnum: ruleEnum),
+                            );
+                          },
+                        ),
+                        GoRoute(
+                          name: 'packageNames',
+                          path: 'package-names',
+                          pageBuilder: (_, state) => customTransition(
+                            TransitionType.slide,
+                            state.pageKey,
+                            PackageNamesPage(ruleListOrder: int.tryParse(state.pathParameters['orderId']!)),
+                          ),
+                        ),
+                      ],
+                    ),
+                    GoRoute(
+                      name: 'appList',
+                      path: 'app-list',
+                      pageBuilder: (_, state) =>
+                          customTransition(TransitionType.slide, state.pageKey, const AppListPage()),
+                    ),
+                  ],
+                ),
+              ],
+            ),
             // EPIC World: no connections branch (its page stays reachable on a phone only, as
-            // a nested route of home). The rail's three destinations are home, profiles, settings.
+            // a nested route of home). The rail's destinations are home, profiles, routing, settings.
             StatefulShellBranch(
               routes: <GoRoute>[
                 GoRoute(
@@ -230,71 +307,6 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
                       path: 'auto-select',
                       pageBuilder: (_, state) =>
                           customTransition(TransitionType.slide, state.pageKey, const AutoSelectPage()),
-                    ),
-                    GoRoute(
-                      name: 'routingOptions',
-                      path: 'routing-options',
-                      pageBuilder: (_, state) => customTransition(
-                        TransitionType.slide,
-                        state.pageKey,
-                        RoutingOptionsPage(routeRule: state.uri.queryParameters['routeRule']),
-                      ),
-                      routes: <GoRoute>[
-                        GoRoute(
-                          name: 'rule',
-                          path: 'rule/:orderId',
-                          pageBuilder: (_, state) {
-                            final orderIdString = state.pathParameters['orderId']!;
-                            return customTransition(
-                              TransitionType.slide,
-                              state.pageKey,
-                              RulePage(ruleListOrder: orderIdString != 'new' ? int.tryParse(orderIdString) : null),
-                            );
-                          },
-                          onExit: (context, state) async {
-                            final t = ref.read(translationsProvider).requireValue;
-                            final orderId = int.tryParse(state.pathParameters['orderId']!);
-                            final isRuleEdited = ref.read(isRuleEditedProvider(orderId));
-                            if (orderId != null && isRuleEdited) {
-                              await ref.read(ruleNotifierProvider(orderId).notifier).save();
-                              ref
-                                  .read(inAppNotificationControllerProvider)
-                                  .showSuccessToast(t.common.msg.autoSave.success);
-                            }
-                            return true;
-                          },
-                          routes: <GoRoute>[
-                            GoRoute(
-                              name: 'genericList',
-                              path: 'generic-list/:ruleEnum',
-                              pageBuilder: (_, state) {
-                                final orderId = int.tryParse(state.pathParameters['orderId']!);
-                                final ruleEnum = RuleEnum.values.byName(state.pathParameters['ruleEnum']!);
-                                return customTransition(
-                                  TransitionType.slide,
-                                  state.pageKey,
-                                  GenericListPage(ruleListOrder: orderId, ruleEnum: ruleEnum),
-                                );
-                              },
-                            ),
-                            GoRoute(
-                              name: 'packageNames',
-                              path: 'package-names',
-                              pageBuilder: (_, state) => customTransition(
-                                TransitionType.slide,
-                                state.pageKey,
-                                PackageNamesPage(ruleListOrder: int.tryParse(state.pathParameters['orderId']!)),
-                              ),
-                            ),
-                          ],
-                        ),
-                        GoRoute(
-                          name: 'appList',
-                          path: 'app-list',
-                          pageBuilder: (_, state) =>
-                              customTransition(TransitionType.slide, state.pageKey, const AppListPage()),
-                        ),
-                      ],
                     ),
                     GoRoute(
                       name: 'dnsOptions',

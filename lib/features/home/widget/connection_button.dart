@@ -497,7 +497,9 @@ class _ConnectionButton extends HookWidget {
                                     radius: _size / 2,
                                     traffic: still ? stillLightTraffic(target, background: !ambient) : light.traffic,
                                     dark: theme.brightness == Brightness.dark,
-                                    drawLogo: !useImage,
+                                    // EPIC World: the face shows a power mark, not the logo; the
+                                    // eclipse and its light stay as they were
+                                    drawLogo: false,
                                     logoOpacity: look == _Look.loading ? .38 : 1,
                                     pixelRatio: MediaQuery.devicePixelRatioOf(context),
                                     simple: still,
@@ -508,7 +510,7 @@ class _ConnectionButton extends HookWidget {
                           ),
                         ),
                       ),
-                      // the ink only tints the face a little: a solid hover or focus color would hide the logo
+                      // the ink only tints the face a little: a solid hover or focus color would hide the mark
                       Listener(
                         onPointerDown: onHold == null ? null : (_) => hold.forward(),
                         onPointerUp: onHold == null ? null : (_) => hold.reverse(),
@@ -538,7 +540,21 @@ class _ConnectionButton extends HookWidget {
                               hoverColor: Colors.black.withValues(alpha: .05),
                               highlightColor: Colors.black.withValues(alpha: .06),
                               splashColor: Colors.black.withValues(alpha: .08),
-                              child: useImage ? Padding(padding: const EdgeInsets.all(36), child: image.image()) : null,
+                              // EPIC World: a power icon, in the colour of the state (orange at rest,
+                              // green while connected, red on a failure), dim like the logo was while starting
+                              child: useImage
+                                  ? Padding(padding: const EdgeInsets.all(36), child: image.image())
+                                  : Center(
+                                      child: Opacity(
+                                        opacity: look == _Look.loading ? .38 : 1,
+                                        child: Icon(
+                                          Icons.power_settings_new_rounded,
+                                          key: const ValueKey('epic_connect_power_icon'),
+                                          size: _size * .42,
+                                          color: buttonColor,
+                                        ),
+                                      ),
+                                    ),
                             ),
                           ),
                         ),
