@@ -5,7 +5,9 @@ import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/home/widget/live_ping_badge.dart';
+import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
+import 'package:hiddify/features/profile/notifier/profile_notifier.dart';
 import 'package:hiddify/features/proxy/active/ip_widget.dart';
 import 'package:hiddify/features/proxy/model/proxy_entity.dart';
 import 'package:hiddify/features/proxy/overview/proxies_overview_notifier.dart';
@@ -19,12 +21,15 @@ import 'package:material_ui/material_ui.dart';
 /// EPIC World: the servers of the subscription, right under the connect button on the home page,
 /// the way Happ shows them.
 ///
-/// From top to bottom: two buttons ("تست پینگ همه", which pings every server and writes each
-/// result beside it, and a speed test of the servers), the automatic (fastest) choice as a row
-/// of its own, and then every server of the subscription as a scrollable list: flag, name, its
-/// ping in milliseconds (and its speed once tested). A tap picks a server and connects through
-/// it at once; keeping a finger on a row opens the sheet of that server ([showServerActions])
-/// with its own ping test and speed test. Nothing here is a new page or tab.
+/// From top to bottom: three buttons in one row ("تست پینگ" pings every server and writes each
+/// result beside it, "بروزرسانی اشتراک" fetches the subscription again so its servers and its
+/// usage bar catch up, and "تست سرعت" tests the speed of the servers), the automatic (fastest)
+/// choice as a row of its own, and then every server of the subscription as a list: flag, name,
+/// its ping in milliseconds (and its speed once tested). The list is not a scroll of its own: it
+/// is part of the home page, which scrolls as one piece (the connect button scrolls away with
+/// it). A tap picks a server and connects through it at once; keeping a finger on a row opens the
+/// sheet of that server ([showServerActions]) with its own ping test and speed test. Nothing here
+/// is a new page or tab.
 class ServerListPanel extends ConsumerWidget {
   const ServerListPanel({super.key});
 
@@ -82,6 +87,7 @@ class _LoadedServerList extends ConsumerStatefulWidget {
 class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
   bool _pingBusy = false;
   bool _speedBusy = false;
+  bool _updateBusy = false;
 
   OutboundGroup get _group => widget.group;
 
@@ -98,6 +104,29 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
   /// The row highlights at the tap (optimistic); the core's own update follows on its stream.
   void _select(String tag) {
     unawaited(ref.read(proxiesOverviewNotifierProvider.notifier).changeProxy(_group.tag, tag));
+  }
+
+  /// Fetches the active subscription again, the way the profiles page does: the list of servers,
+  /// their pings and the usage bar are renewed, and the core reconnects when the connection is
+  /// on. A failure is reported by the update notifier in its own dialog; the list stays as it was.
+  Future<void> _updateSubscription() async {
+    if (_updateBusy) return;
+    final profile = ref.read(activeProfileProvider).value;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (profile is! RemoteProfileEntity) {
+      messenger?.showSnackBar(
+        SnackBar(content: const Text('این اشتراک قابل بروزرسانی نیست.'), duration: const Duration(seconds: 3)),
+      );
+      return;
+    }
+    setState(() => _updateBusy = true);
+    try {
+      await ref.read(updateProfileNotifierProvider(profile.id).notifier).updateProfile(profile);
+    } catch (_) {
+      // the update notifier already showed what went wrong
+    } finally {
+      if (mounted) setState(() => _updateBusy = false);
+    }
   }
 
   /// Pings every server of the subscription, a few at a time; each row fills in as its answer
@@ -131,6 +160,11 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
     if (awake.isEmpty) return;
     final notifier = ref.read(proxiesOverviewNotifierProvider.notifier);
     final limit = ref.read(ConfigOptions.uploadTestLimit);
+    if (limit > 0 && awake.length > limit) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text('برای اینکه طول نکشد، سرعت $limit سرور سریع‌تر لیست تست می‌شود.'), duration: const Duration(seconds: 3)),
+      );
+    }
     setState(() => _speedBusy = true);
     try {
       if (limit <= 0 || awake.length <= limit) {
@@ -164,12 +198,6 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
     final autoSubtitle = usesBalance ? 'طبق تنظیمات «انتخاب خودکار»' : 'خودش سریع‌ترین سرور را انتخاب می‌کند';
 
     final servers = _servers;
-    final limit = ref.watch(ConfigOptions.uploadTestLimit);
-    var awakeCount = 0;
-    for (final p in group.items) {
-      if (!p.isGroup && !p.resting) awakeCount++;
-    }
-    final speedLabel = limit > 0 && awakeCount > limit ? 'تست سرعت $limit سرور سریع' : 'تست سرعت همه';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -181,16 +209,28 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
               Expanded(
                 child: _ActionButton(
                   icon: Icons.network_ping_rounded,
-                  label: 'تست پینگ همه',
+                  label: 'تست پینگ',
+                  hint: 'پینگ همهٔ سرورها را می‌گیرد',
                   busy: _pingBusy,
                   onTap: _pingAll,
                 ),
               ),
-              const Gap(10),
+              const Gap(8),
+              Expanded(
+                child: _ActionButton(
+                  icon: Icons.refresh_rounded,
+                  label: 'بروزرسانی اشتراک',
+                  hint: 'اشتراک را دوباره می‌گیرد و لیست سرورها و حجم را به‌روز می‌کند',
+                  busy: _updateBusy,
+                  onTap: _updateSubscription,
+                ),
+              ),
+              const Gap(8),
               Expanded(
                 child: _ActionButton(
                   icon: Icons.speed_rounded,
-                  label: speedLabel,
+                  label: 'تست سرعت',
+                  hint: 'سرعت سرورها را تست می‌کند',
                   busy: _speedBusy,
                   onTap: _speedAll,
                 ),
@@ -206,65 +246,80 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
           onTap: () => _select(autoTag),
         ),
         const Gap(8),
-        Expanded(
-          child: servers.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'سروری در این اشتراک نیست',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge?.copyWith(fontSize: 17, color: scheme.onSurfaceVariant),
-                    ),
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  itemCount: servers.length,
-                  itemBuilder: (context, index) {
-                    final server = servers[index];
-                    return Padding(
-                      key: ValueKey(server.tag),
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: _ServerRow(
-                        server: server,
-                        selected: selected == server.tag,
-                        onTap: () => _select(server.tag),
-                        onLongPress: () => showServerActions(context, server.tag),
-                      ),
-                    );
-                  },
+        if (servers.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            child: Text(
+              'سروری در این اشتراک نیست',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge?.copyWith(fontSize: 17, color: scheme.onSurfaceVariant),
+            ),
+          )
+        else
+          // the home page is one scroll, so the list only lays its rows out and never scrolls itself
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: servers.length,
+            itemBuilder: (context, index) {
+              final server = servers[index];
+              return Padding(
+                key: ValueKey(server.tag),
+                padding: const EdgeInsets.only(bottom: 6),
+                child: _ServerRow(
+                  server: server,
+                  selected: selected == server.tag,
+                  onTap: () => _select(server.tag),
+                  onLongPress: () => showServerActions(context, server.tag),
                 ),
-        ),
+              );
+            },
+          ),
       ],
     );
   }
 }
 
-/// One of the two test buttons above the list: an icon and a short word, tall enough for a
-/// thumb; a small spinner takes the icon's place while its test runs.
+/// One of the three buttons in the row above the list: an icon over a short word, tall enough
+/// for a thumb and narrow enough that all three sit side by side on a small phone; a small
+/// spinner takes the icon's place while its work runs. [hint] is the long explanation a screen
+/// reader or a long press tells.
 class _ActionButton extends StatelessWidget {
-  const _ActionButton({required this.icon, required this.label, required this.busy, required this.onTap});
+  const _ActionButton({required this.icon, required this.label, required this.hint, required this.busy, required this.onTap});
 
   final IconData icon;
   final String label;
+  final String hint;
   final bool busy;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return FilledButton.tonalIcon(
-      onPressed: busy ? null : onTap,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(52),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        textStyle: theme.textTheme.titleMedium?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.15),
+    return Tooltip(
+      message: hint,
+      child: FilledButton.tonal(
+        onPressed: busy ? null : onTap,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(68),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          textStyle: theme.textTheme.titleSmall?.copyWith(fontSize: 13.5, fontWeight: FontWeight.w800, height: 1.25),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (busy)
+              const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.6))
+            else
+              Icon(icon, size: 25),
+            const Gap(4),
+            Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ],
+        ),
       ),
-      icon: busy
-          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4))
-          : Icon(icon, size: 22),
-      label: Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
     );
   }
 }
@@ -812,8 +867,8 @@ class _SpeedLine extends StatelessWidget {
   }
 }
 
-/// A plain centered note in the list's place: no subscription yet, not connected yet, the list
-/// on its way or refused, with one big optional button.
+/// A plain centered note in the list's place (inside the page's own scroll): no subscription
+/// yet, not connected yet, the list on its way or refused, with one big optional button.
 class _PanelMessage extends StatelessWidget {
   const _PanelMessage({
     required this.icon,
@@ -835,43 +890,42 @@ class _PanelMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (loading)
-              SizedBox(width: 34, height: 34, child: CircularProgressIndicator(strokeWidth: 3, color: scheme.primary))
-            else
-              Icon(icon, size: 40, color: scheme.primary),
-            const Gap(10),
-            if (title != null) ...[
-              Text(
-                title!,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w800),
-              ),
-              const Gap(4),
-            ],
+    // the home page scrolls as a whole, so this sits in its column at its own height
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (loading)
+            SizedBox(width: 34, height: 34, child: CircularProgressIndicator(strokeWidth: 3, color: scheme.primary))
+          else
+            Icon(icon, size: 40, color: scheme.primary),
+          const Gap(10),
+          if (title != null) ...[
             Text(
-              text,
+              title!,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(fontSize: 15, height: 1.5, color: scheme.onSurfaceVariant),
+              style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w800),
             ),
-            if (onAction != null) ...[
-              const Gap(12),
-              FilledButton.tonal(
-                onPressed: onAction,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(160, 48),
-                  textStyle: theme.textTheme.titleSmall?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
-                ),
-                child: Text(actionLabel ?? 'باشه'),
-              ),
-            ],
+            const Gap(4),
           ],
-        ),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(fontSize: 15, height: 1.5, color: scheme.onSurfaceVariant),
+          ),
+          if (onAction != null) ...[
+            const Gap(12),
+            FilledButton.tonal(
+              onPressed: onAction,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(160, 48),
+                textStyle: theme.textTheme.titleSmall?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+              child: Text(actionLabel ?? 'باشه'),
+            ),
+          ],
+        ],
       ),
     );
   }
