@@ -862,6 +862,7 @@
       "autoCheckUpdatesMsg": "Look for a new version once a day when the app starts. New versions often get past new blocks",
       "openWorkingDir": "Open working directory",
       "telegramChannel": "Telegram channel",
+      "termsAndConditions": "Terms and conditions",
       "privacyPolicy": "Privacy policy",
       "appCommit": "App commit",
       "coreVersion": "Core"

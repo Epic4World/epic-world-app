@@ -874,6 +874,7 @@
       "autoCheckUpdatesMsg": "Раз в день при запуске проверять новую версию. Новые версии часто обходят свежие блокировки",
       "openWorkingDir": "Открыть рабочую папку",
       "telegramChannel": "Канал в Telegram",
+      "termsAndConditions": "Условия использования",
       "privacyPolicy": "Политика конфиденциальности",
       "appCommit": "Сборка приложения",
       "coreVersion": "Ядро"
