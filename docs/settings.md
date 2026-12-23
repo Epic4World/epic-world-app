@@ -160,3 +160,15 @@ Changing the Psiphon region drops the remembered server (the tunnel core's rule)
 - **Telegram channel in the desktop rail.** `MyAdaptiveLayout` puts `TelegramChannelButton` right
   under the Settings destination: a labelled button in the extended rail and an icon with a
   tooltip in the narrow one, with `SideBarStatsOverview` still at the bottom of the wide rail.
+- **Languages and home-screen text (English and Persian only).** The app ships only
+  `en` and `fa` (`assets/translations/` holds just `en.i18n.json` and `fa.i18n.json`, so
+  `AppLocale` has those two values). The language picker lists English and Persian, the locale
+  names and flag codes exist only for them (`locale_extensions.dart`), and a saved locale that is no
+  longer known falls back to English (`locale_preferences.dart`). The intro page maps only Persian
+  (and Iran/Afghanistan) to a region; other countries start in English. The home server list
+  (`server_picker.dart`), the subscription usage bar (`usage_bar.dart`), the live ping badge
+  (`live_ping_badge.dart`) and the add-subscription sheet (`epic_add_sheet.dart`) take their texts
+  from `en.i18n.json`/`fa.i18n.json` (`pages.home.serverList`, `serverSheet`, `usageBar`,
+  `livePing`, `pages.profiles.addSheet`), with Persian digits and the decimal separator supplied by
+  `localizeDigits` in `text_utils.dart`. The home page no longer forces a right-to-left direction:
+  it follows the app language.

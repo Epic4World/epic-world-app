@@ -112,6 +112,74 @@
       "serviceModeToggle": {
         "tun": "TUN (VPN)",
         "systemProxy": "System proxy"
+      },
+      "serverList": {
+        "noProfile": "When you add a subscription, the server list appears here under the connect button.",
+        "notConnected": "To see the server list, first tap the connect button.",
+        "loadFailedTitle": "The server list didn't load",
+        "loadFailed": "Try again.",
+        "retry": "Try again",
+        "loading": "Getting the server list ready…",
+        "notUpdatable": "This subscription can't be updated.",
+        "pingTest": "Ping test",
+        "pingAllHint": "Pings every server",
+        "update": "Update subscription",
+        "updateHint": "Fetches the subscription again and updates the server list and usage",
+        "speedTest": "Speed test",
+        "speedTestCount": "Speed test $done of $total",
+        "speedAllHint": "Tests the speed of every server in this subscription",
+        "auto": "Auto select",
+        "fastestAuto": "Fastest (auto)",
+        "autoBalanceHint": "Follows the “Auto select” settings",
+        "autoFastestHint": "Picks the fastest server on its own",
+        "empty": "No server in this subscription",
+        "semanticPing": ", ping $delay ms",
+        "semanticPingFailed": ", no ping",
+        "semanticSelected": ", currently selected",
+        "semanticHint": ". Tap to pick; hold to test ping and speed.",
+        "testingUpload": "Testing upload…",
+        "uploadSpeed": "Upload $speed Mbps",
+        "uploadFailed": "Upload failed",
+        "testingDownload": "Testing download…",
+        "downloadSpeed": "Download $speed Mbps",
+        "downloadFailed": "Download failed"
+      },
+      "serverSheet": {
+        "gone": "This server is no longer in the list.",
+        "gettingPing": "Getting ping…",
+        "pingMs": "$delay ms",
+        "pingFailed": "No ping; try again",
+        "notTestedYet": "Not tested yet",
+        "ping": "Ping",
+        "speed": "Speed",
+        "download": "Download",
+        "upload": "Upload",
+        "speedNote": "The speed test uses little data and the number is approximate.",
+        "testPing": "Test ping of this server",
+        "testSpeed": "Test speed of this server",
+        "testingSpeed": "Testing speed…",
+        "testing": "Testing…",
+        "failed": "Failed",
+        "waiting": "Waiting…",
+        "notTested": "Not tested"
+      },
+      "usageBar": {
+        "used": "Used traffic",
+        "usedOfTotal": "$used of $total",
+        "remaining": "Left: $amount",
+        "noLimit": "No traffic limit",
+        "expired": "Expired",
+        "lessThanOneDay": "Less than 1 day left",
+        "oneDay": "1 day left",
+        "daysLeft": "$days days left"
+      },
+      "livePing": {
+        "pinging": "Getting ping…",
+        "label": "Ping: ",
+        "failed": "No ping; tap to try again",
+        "waiting": "Getting ping…",
+        "semanticWithDelay": "Ping of the current server, $delay ms. Tap for a fresh ping.",
+        "semanticNoPing": "Ping of the current server. Tap for a fresh ping."
       }
     },
     "homeWidget": {
@@ -320,6 +388,11 @@
     "profiles": {
       "title": "Profiles",
       "add": "Add profile",
+      "addSheet": {
+        "addSheetHint": "Paste a subscription link (or config) here and tap “Add”.",
+        "addSheetLinkLabel": "Subscription link",
+        "addSheetOtherWays": "Or one of these:"
+      },
       "fromPhone": {
         "title": "Add from your phone",
         "scan": "Scan this code with your phone's camera, paste a subscription link, and send it.",

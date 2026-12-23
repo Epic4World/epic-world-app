@@ -76,15 +76,16 @@ void main() {
 
   testWidgets('picking Persian sets Iran', (tester) async {
     await show(tester);
-    await pickLanguage(tester, AppLocale.ru);
+    await pickLanguage(tester, AppLocale.en);
     await pickLanguage(tester, AppLocale.fa);
     expect(region(), Region.ir);
   });
 
-  testWidgets('the language replaces a region guessed from the time zone', (tester) async {
+  testWidgets('a language with no region of its own leaves the region alone', (tester) async {
     await show(tester);
-    await pickLanguage(tester, AppLocale.zhCn);
-    expect(region(), Region.cn);
+    final before = region();
+    await pickLanguage(tester, AppLocale.en);
+    expect(region(), before);
   });
 
   testWidgets('a region the user picked stays when the language changes', (tester) async {
@@ -98,6 +99,5 @@ void main() {
     expect(IntroPage.regionForLocale(AppLocale.en, Region.ir), isNull);
     expect(IntroPage.regionForLocale(AppLocale.fa, Region.af), Region.af);
     expect(IntroPage.regionForLocale(AppLocale.fa, Region.other), Region.ir);
-    expect(IntroPage.regionForLocale(AppLocale.ptBr, Region.other), Region.br);
   });
 }

@@ -112,6 +112,74 @@
       "serviceModeToggle": {
         "tun": "تانل (VPN)",
         "systemProxy": "پروکسی سیستم"
+      },
+      "serverList": {
+        "noProfile": "وقتی اشتراک اضافه کنی، لیست سرورها همین‌جا زیر دکمهٔ اتصال می‌آید.",
+        "notConnected": "برای دیدن لیست سرورها، اول دکمهٔ اتصال را بزن.",
+        "loadFailedTitle": "لیست سرورها نیامد",
+        "loadFailed": "دوباره امتحان کن.",
+        "retry": "تلاش دوباره",
+        "loading": "در حال آماده کردن لیست سرورها…",
+        "notUpdatable": "این اشتراک قابل بروزرسانی نیست.",
+        "pingTest": "تست پینگ",
+        "pingAllHint": "پینگ همهٔ سرورها را می‌گیرد",
+        "update": "بروزرسانی اشتراک",
+        "updateHint": "اشتراک را دوباره می‌گیرد و لیست سرورها و حجم را به‌روز می‌کند",
+        "speedTest": "تست سرعت",
+        "speedTestCount": "تست سرعت $done از $total",
+        "speedAllHint": "سرعت همهٔ سرورهای این اشتراک را تست می‌کند",
+        "auto": "انتخاب خودکار",
+        "fastestAuto": "سریع‌ترین (خودکار)",
+        "autoBalanceHint": "طبق تنظیمات «انتخاب خودکار»",
+        "autoFastestHint": "خودش سریع‌ترین سرور را انتخاب می‌کند",
+        "empty": "سروری در این اشتراک نیست",
+        "semanticPing": "، پینگ $delay میلی‌ثانیه",
+        "semanticPingFailed": "، پینگ گرفته نشد",
+        "semanticSelected": "، انتخاب فعلی",
+        "semanticHint": ". برای انتخاب بزن؛ برای تست پینگ و سرعت نگه دار.",
+        "testingUpload": "تست آپلود…",
+        "uploadSpeed": "آپلود $speed Mbps",
+        "uploadFailed": "آپلود ناموفق",
+        "testingDownload": "تست دانلود…",
+        "downloadSpeed": "دانلود $speed Mbps",
+        "downloadFailed": "دانلود ناموفق"
+      },
+      "serverSheet": {
+        "gone": "این سرور دیگر در لیست نیست.",
+        "gettingPing": "در حال گرفتن پینگ…",
+        "pingMs": "$delay میلی‌ثانیه",
+        "pingFailed": "پینگ گرفته نشد؛ دوباره امتحان کن",
+        "notTestedYet": "هنوز تست نشده",
+        "ping": "پینگ",
+        "speed": "سرعت",
+        "download": "دانلود",
+        "upload": "آپلود",
+        "speedNote": "تست سرعت با حجم کم انجام می‌شود و عددی تقریبی است.",
+        "testPing": "تست پینگ این سرور",
+        "testSpeed": "تست سرعت این سرور",
+        "testingSpeed": "در حال تست سرعت…",
+        "testing": "در حال تست…",
+        "failed": "ناموفق",
+        "waiting": "در انتظار…",
+        "notTested": "تست نشده"
+      },
+      "usageBar": {
+        "used": "حجم مصرف‌شده",
+        "usedOfTotal": "$used از $total",
+        "remaining": "باقیمانده: $amount",
+        "noLimit": "بدون سقف حجمی",
+        "expired": "منقضی شده",
+        "lessThanOneDay": "کمتر از ۱ روز باقیمانده",
+        "oneDay": "۱ روز باقیمانده",
+        "daysLeft": "$days روز باقیمانده"
+      },
+      "livePing": {
+        "pinging": "دارم پینگ می‌گیرم…",
+        "label": "پینگ: ",
+        "failed": "پینگ نیامد؛ دوباره بزن",
+        "waiting": "در حال گرفتن پینگ…",
+        "semanticWithDelay": "پینگ سرور فعلی $delay میلی‌ثانیه. برای گرفتن پینگ تازه بزن.",
+        "semanticNoPing": "پینگ سرور فعلی. برای گرفتن پینگ تازه بزن."
       }
     },
     "homeWidget": {
@@ -320,6 +388,11 @@
     "profiles": {
       "title": "پروفایل‌ها",
       "add": "افزودن پروفایل",
+      "addSheet": {
+        "addSheetHint": "لینک اشتراک (یا کانفیگ) را اینجا بچسبانید و دکمهٔ «افزودن» را بزنید.",
+        "addSheetLinkLabel": "لینک اشتراک",
+        "addSheetOtherWays": "یا از این راه‌ها:"
+      },
       "fromPhone": {
         "title": "افزودن از گوشی",
         "scan": "این کد را با دوربین گوشی اسکن کنید، لینک اشتراک را بچسبانید و بفرستید.",

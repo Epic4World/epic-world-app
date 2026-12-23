@@ -15,6 +15,19 @@ Uint8List zipOf(Map<String, String> files) {
 }
 
 void main() {
+  group('localizeDigits', () {
+    test('turns Latin digits into Persian ones only when asked for Persian', () {
+      expect(localizeDigits('60212', persian: true), '۶۰۲۱۲');
+      expect(localizeDigits('Ping 23 ms', persian: true), 'Ping ۲۳ ms');
+      expect(localizeDigits('60212', persian: false), '60212');
+    });
+
+    test('stays the same when there is no digit or it already is Persian', () {
+      expect(localizeDigits('سرور', persian: true), 'سرور');
+      expect(localizeDigits('۱۲۳', persian: true), '۱۲۳');
+    });
+  });
+
   group('readZipText', () {
     test('merges every file in order, with the separator between them', () {
       final text = readZipText(

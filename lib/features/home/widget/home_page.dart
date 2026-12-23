@@ -28,11 +28,9 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       body: SafeArea(
-        // the page is written in Persian: its rows read right to left, whatever the phone's language
-        child: Directionality(
-          textDirection: TextDirection.rtl,
-          child: Center(
-            child: ConstrainedBox(
+        // the page follows the app language's direction: Persian rows read right to left
+        child: Center(
+          child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -67,7 +65,6 @@ class HomePage extends ConsumerWidget {
                   ),
                 ],
               ),
-            ),
           ),
         ),
       ),
