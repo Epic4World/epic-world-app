@@ -218,6 +218,26 @@ jobs:
           python tools/epic-world-icon.py
           python tools/epic-world-windows-fix.py
 
+      # The Windows job used to keep upstream's build number (60201) in every run, so two
+      # different EPIC World builds looked identical in Windows' installed apps list and in
+      # the About page (6.2.1+60201). Give each run its own number, as the Android job does.
+      - name: Give this build a higher version code than the last one
+        shell: bash
+        run: |
+          python - <<'PY2'
+          import os, re
+          run = int(os.environ["GITHUB_RUN_NUMBER"])
+          code = 60200 + run
+          path = "pubspec.yaml"
+          s = open(path, encoding="utf-8").read()
+          new, n = re.subn(r"(?m)^version:\s*(\d+\.\d+\.\d+)\+\d+\s*$", rf"version: \1+{code}", s, count=1)
+          if n != 1:
+              raise SystemExit("pubspec.yaml: version line not found")
+          open(path, "w", encoding="utf-8").write(new)
+          print(f"versionCode for run {run}: {code}")
+          PY2
+          grep -n '^version:' pubspec.yaml
+
       - uses: ./.github/actions/setup-flutter
         with:
           platform: windows
