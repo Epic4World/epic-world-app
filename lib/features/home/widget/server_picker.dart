@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:gap/gap.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/home/widget/live_ping_badge.dart';
+import 'package:hiddify/features/home/widget/marquee_text.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hiddify/features/profile/notifier/profile_notifier.dart';
@@ -23,9 +25,11 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// From top to bottom: three buttons in one row ("تست پینگ" pings every server and writes each
 /// result beside it, "بروزرسانی اشتراک" fetches the subscription again so its servers and its
-/// usage bar catch up, and "تست سرعت" tests the speed of the servers), the automatic (fastest)
-/// choice as a row of its own, and then every server of the subscription as a list: flag, name,
-/// its ping in milliseconds (and its speed once tested). The list is not a scroll of its own: it
+/// usage bar catch up, and "تست سرعت" tests the speed of every server of the subscription, the
+/// resting ones included), the automatic (fastest) choice as a row of its own, and then every
+/// server of the subscription as a list: flag, name, its ping in milliseconds (and its speed
+/// once tested). A name longer than the row glides sideways the way [MarqueeText] tells. The
+/// list is not a scroll of its own: it
 /// is part of the home page, which scrolls as one piece (the connect button scrolls away with
 /// it). A tap picks a server and connects through it at once; keeping a finger on a row opens the
 /// sheet of that server ([showServerActions]) with its own ping test and speed test. Nothing here
@@ -89,6 +93,11 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
   bool _speedBusy = false;
   bool _updateBusy = false;
 
+  /// How many servers the running speed test has finished and how many it walks through; shown
+  /// on the button ("تست سرعت ۳ از ۲۴") so a long list does not look stuck.
+  int _speedDone = 0;
+  int _speedTotal = 0;
+
   OutboundGroup get _group => widget.group;
 
   /// The subscription's servers (the automatic groups are the row on top), the ones in use
@@ -146,43 +155,53 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
     }
   }
 
-  /// Tests the speed of the servers, one after the other: the download and then the upload of
-  /// each, as the sheet of one server does (not the "speed test direction" setting, so a row
-  /// gets both numbers). Up to the limit the settings name (uploadTestLimit, 20 by default)
-  /// every server is tested; a longer list, only the fastest ones that fit the limit, as the
-  /// proxies page does. Resting servers are left asleep.
+  /// Tests the speed of EVERY server of the subscription, one after the other: the download
+  /// and then the upload of each, as the sheet of one server does (not the "speed test
+  /// direction" setting, so every row gets both numbers).
+  ///
+  /// No limit and no "fastest only" here: every server of the list is walked through, the
+  /// resting (asleep) ones included, each by its own tag, which wakes it for its test the same
+  /// way a ping of a resting server does. (Before, a list short enough was handed to the core
+  /// as a whole and only the awake servers were counted, so on a subscription the core keeps
+  /// mostly at rest only the first few rows were tested; a longer list went through
+  /// fastestProxies with its cap. Both are gone.)
+  /// The button shows how far it has got ("تست سرعت ۳ از ۲۴") and stays busy until the last
+  /// server is done; the row being tested shows "تست دانلود…" / "تست آپلود…" as the core
+  /// reports it.
   Future<void> _speedAll() async {
     if (_speedBusy) return;
-    final awake = <OutboundInfo>[];
+    final tags = <String>[];
     for (final p in _group.items) {
-      if (!p.isGroup && !p.resting) awake.add(p);
+      if (!p.isGroup) tags.add(p.tag);
     }
-    if (awake.isEmpty) return;
+    if (tags.isEmpty) return;
     final notifier = ref.read(proxiesOverviewNotifierProvider.notifier);
-    final limit = ref.read(ConfigOptions.uploadTestLimit);
-    if (limit > 0 && awake.length > limit) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text('برای اینکه طول نکشد، سرعت $limit سرور سریع‌تر لیست تست می‌شود.'), duration: const Duration(seconds: 3)),
-      );
-    }
-    setState(() => _speedBusy = true);
+    setState(() {
+      _speedBusy = true;
+      _speedDone = 0;
+      _speedTotal = tags.length;
+    });
     try {
-      if (limit <= 0 || awake.length <= limit) {
-        // the group's tag: the core tests each of its servers in turn
-        await notifier.downloadTest(_group.tag);
-        await notifier.uploadTest(_group.tag);
-      } else {
-        var chosen = fastestProxies(awake, limit);
-        // nothing pinged yet: fall back to the first ones of the list
-        if (chosen.isEmpty) chosen = awake.take(limit).map((p) => p.tag).toList();
-        for (final tag in chosen) {
-          await notifier.downloadTest(tag);
-          await notifier.uploadTest(tag);
-        }
+      for (var i = 0; i < tags.length; i++) {
+        // the home page may be left mid-run: the notifier reads its providers on every call
+        if (!mounted) break;
+        await notifier.downloadTest(tags[i]);
+        if (!mounted) break;
+        await notifier.uploadTest(tags[i]);
+        if (!mounted) break;
+        setState(() => _speedDone = i + 1);
       }
     } finally {
       if (mounted) setState(() => _speedBusy = false);
     }
+  }
+
+  /// The speed button's word: "تست سرعت" while resting, "تست سرعت ۳ از ۲۴" while it walks the
+  /// list (Persian digits, as everywhere else on these screens).
+  String _speedLabel() {
+    if (!_speedBusy || _speedTotal <= 0) return 'تست سرعت';
+    final at = math.min(_speedDone + 1, _speedTotal);
+    return 'تست سرعت ${_faNumber(at)} از ${_faNumber(_speedTotal)}';
   }
 
   @override
@@ -229,8 +248,8 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
               Expanded(
                 child: _ActionButton(
                   icon: Icons.speed_rounded,
-                  label: 'تست سرعت',
-                  hint: 'سرعت سرورها را تست می‌کند',
+                  label: _speedLabel(),
+                  hint: 'سرعت همهٔ سرورهای این اشتراک را تست می‌کند',
                   busy: _speedBusy,
                   onTap: _speedAll,
                 ),
@@ -492,10 +511,9 @@ class _ServerRow extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        // a long name glides sideways inside its own column so it can be read whole
+                        MarqueeText(
                           name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium?.copyWith(fontSize: 17.5, fontWeight: FontWeight.w700, color: fg),
                         ),
                         if (speed.isNotEmpty) ...[
@@ -526,6 +544,12 @@ class _ServerRow extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// [n] in Persian digits (۱۲۳…), for the counts on the buttons and rows.
+String _faNumber(int n) {
+  const digits = '۰۱۲۳۴۵۶۷۸۹';
+  return n.toString().replaceAllMapped(RegExp('[0-9]'), (m) => digits[int.parse(m[0]!)]);
 }
 
 /// The speeds a row shows under the server's name, once it has been speed-tested: the upload
@@ -679,10 +703,8 @@ class _ServerActionsSheetState extends ConsumerState<_ServerActionsSheet> {
               ),
               const Gap(12),
               Expanded(
-                child: Text(
+                child: MarqueeText(
                   server.displayName(t),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
               ),
