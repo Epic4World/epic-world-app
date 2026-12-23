@@ -3,14 +3,19 @@ import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/features/home/widget/connection_button.dart';
+import 'package:hiddify/features/home/widget/live_ping_badge.dart';
 import 'package:hiddify/features/home/widget/server_picker.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// EPIC World: the home page of a beginner. One big connect button with its status, the name of
-/// the subscription in use, a box under the button with the server in use (a tap opens the list
-/// of servers to pick another, or the automatic fastest choice), and one other action: adding a
+/// EPIC World: the home page of a beginner, laid out the way Happ is.
+///
+/// From top to bottom: the app's name and the settings button, the subscription in use, the big
+/// connect button, and right under it the ping of the server connected to (a tap tests it
+/// again). Below that the servers of the subscription fill the rest of the page
+/// ([ServerListPanel]): the two test buttons, the automatic choice and the scrollable list of
+/// servers with their flags and pings. One more action sits at the bottom: adding a
 /// subscription. Everything else (connections, logs, the leak test, quick settings) is out of
 /// sight here; its routes stay.
 class HomePage extends ConsumerWidget {
@@ -31,7 +36,7 @@ class HomePage extends ConsumerWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -47,40 +52,27 @@ class HomePage extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    Expanded(
-                      // scrolls instead of overflowing when the badge, the button and the server
-                      // selector do not fit a short window
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => SingleChildScrollView(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                _SubscriptionBadge(profileName: activeProfile?.name),
-                                const Gap(6),
-                                const ConnectionButton(),
-                                // EPIC World: the server in use, a tap opens the list to pick another
-                                const Gap(18),
-                                const ServerPickerCard(),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    const Gap(4),
+                    _SubscriptionBadge(profileName: activeProfile?.name),
+                    const ConnectionButton(),
+                    // EPIC World: the live ping of the connected server, right under the button
+                    const LivePingBadge(),
+                    const Gap(8),
+                    // EPIC World: the servers of the subscription, always on this page
+                    const Expanded(child: ServerListPanel()),
+                    const Gap(10),
                     FilledButton.tonalIcon(
                       key: const ValueKey('epic_add_subscription_button'),
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(58)),
                       onPressed: () => ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(),
-                      icon: const Icon(Icons.add_circle_outline_rounded, size: 28),
+                      icon: const Icon(Icons.add_circle_outline_rounded, size: 26),
                       label: Text(
                         t.pages.profiles.add,
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.titleMedium?.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+                        style: theme.textTheme.titleMedium?.copyWith(fontSize: 19, fontWeight: FontWeight.w700),
                       ),
                     ),
-                    const Gap(16),
+                    const Gap(12),
                   ],
                 ),
               ),
@@ -105,19 +97,20 @@ class _SubscriptionBadge extends StatelessWidget {
     final scheme = theme.colorScheme;
     final name = (profileName ?? '').trim();
     final label = name.isEmpty ? 'هنوز اشتراکی اضافه نشده' : 'اشتراک: $name';
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-      decoration: BoxDecoration(
-        color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-        style: theme.textTheme.titleSmall?.copyWith(color: scheme.onSecondaryContainer),
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        decoration: BoxDecoration(
+          color: scheme.secondaryContainer,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleSmall?.copyWith(fontSize: 13.5, color: scheme.onSecondaryContainer),
+        ),
       ),
     );
   }

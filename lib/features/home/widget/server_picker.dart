@@ -2,293 +2,212 @@ import 'dart:async';
 
 import 'package:gap/gap.dart';
 import 'package:hiddify/core/localization/translations.dart';
+import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
+import 'package:hiddify/features/home/widget/live_ping_badge.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
-import 'package:hiddify/features/proxy/active/active_proxy_notifier.dart';
 import 'package:hiddify/features/proxy/active/ip_widget.dart';
 import 'package:hiddify/features/proxy/model/proxy_entity.dart';
 import 'package:hiddify/features/proxy/overview/proxies_overview_notifier.dart';
-import 'package:hiddify/features/proxy/widget/proxy_tile.dart';
+import 'package:hiddify/features/proxy/widget/upload_speed.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
+import 'package:hiddify/singbox/model/singbox_config_enum.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// EPIC World: the server box right under the big connect button, on the same home screen.
+/// EPIC World: the servers of the subscription, right under the connect button on the home page,
+/// the way Happ shows them.
 ///
-/// It says which server the connection is on (and its flag), with a plain word for how it was
-/// chosen: the fastest (automatic) or by hand. A tap opens the list of servers ([ServerPickerSheet])
-/// to pick one; the top row of the list goes back to the automatic, fastest choice. Nothing here
-/// is a new page or tab: a beginner never has to leave the home screen's one button flow.
-class ServerPickerCard extends ConsumerWidget {
-  const ServerPickerCard({super.key});
+/// From top to bottom: two buttons ("تست پینگ همه", which pings every server and writes each
+/// result beside it, and a speed test of the servers), the automatic (fastest) choice as a row
+/// of its own, and then every server of the subscription as a scrollable list: flag, name, its
+/// ping in milliseconds (and its speed once tested). A tap picks a server and connects through
+/// it at once; keeping a finger on a row opens the sheet of that server ([showServerActions])
+/// with its own ping test and speed test. Nothing here is a new page or tab.
+class ServerListPanel extends ConsumerWidget {
+  const ServerListPanel({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final t = ref.watch(translationsProvider).requireValue;
-    // no subscription yet: there is no server to speak of, and the big button already offers
-    // to add one (the box would only be noise for someone who has not started)
     final profile = ref.watch(activeProfileProvider).value;
-    if (profile == null) return const SizedBox.shrink();
-
-    final autoGoal = ref.watch(ConfigOptions.defaultProxy).usesBalanceGroup;
-    final card = ref.watch(activeProxyCardProvider);
-    final running = ref.watch(serviceRunningProvider);
-    final server = card?.server;
-
-    final String title;
-    final String subtitle;
-    if (card != null && server != null) {
-      title = server.displayName(t);
-      final group = card.group;
-      if (group == null) {
-        subtitle = 'انتخاب دستی';
-      } else if (group == lowestGroupTag) {
-        subtitle = 'سریعترین سرور (خودکار)';
-      } else if (group == balanceGroupTag) {
-        subtitle = 'انتخاب خودکار';
-      } else {
-        subtitle = 'گروه خودکار';
-      }
-    } else {
-      title = autoGoal ? 'خودکار' : 'سریعترین (خودکار)';
-      subtitle = running ? 'در حال آماده شدن لیست سرورها…' : 'برای عوض کردن سرور، اینجا را بزن';
-    }
-
-    return Semantics(
-      button: true,
-      label: 'سرور فعلی: $title. $subtitle. برای دیدن لیست سرورها بزن.',
-      excludeSemantics: true,
-      child: Material(
-        color: scheme.surfaceContainerHighest.withValues(alpha: .55),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .55)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => showServerPicker(context),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 76),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 12, 10),
-              child: Row(
-                children: [
-                  _ServerFlag(server: server),
-                  const Gap(12),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
-                        ),
-                        const Gap(2),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(fontSize: 14, color: scheme.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Gap(6),
-                  Icon(Icons.expand_more_rounded, size: 32, color: scheme.onSurfaceVariant),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The flag of the server in use: a bolt in a circle until the core has looked one up.
-class _ServerFlag extends StatelessWidget {
-  const _ServerFlag({this.server});
-
-  final OutboundInfo? server;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final s = server;
-    if (s == null) {
-      return Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),
-        child: Icon(Icons.bolt_rounded, color: scheme.onPrimaryContainer, size: 28),
-      );
-    }
-    return SizedBox(
-      width: 44,
-      height: 44,
-      child: Center(child: proxyCountryFlag(s.flagCountries(ProxyFlag.bubble), size: 44)),
-    );
-  }
-}
-
-Future<void> showServerPicker(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    constraints: const BoxConstraints(maxWidth: 560),
-    builder: (sheetContext) => Directionality(
-      // Persian labels and phone numbers read right to left, whatever the phone's language
-      textDirection: TextDirection.rtl,
-      child: SizedBox(
-        height: MediaQuery.sizeOf(sheetContext).height * 0.84,
-        child: const ServerPickerSheet(),
-      ),
-    ),
-  );
-}
-
-/// The list of servers, opened by the box under the connect button: the automatic (fastest)
-/// choice on top, then every server of the subscription, fastest first (the core sends them so).
-/// One tap picks and closes; the home screen's box then shows the new server.
-class ServerPickerSheet extends ConsumerWidget {
-  const ServerPickerSheet({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final running = ref.watch(serviceRunningProvider);
     final overview = ref.watch(proxiesOverviewNotifierProvider);
+    final notifier = ref.read(proxiesOverviewNotifierProvider.notifier);
+
+    if (profile == null) {
+      return const _PanelMessage(
+        icon: Icons.playlist_add_rounded,
+        text: 'وقتی اشتراک اضافه کنی، لیست سرورها همین‌جا زیر دکمهٔ اتصال می‌آید.',
+      );
+    }
+    if (!running) {
+      return const _PanelMessage(
+        icon: Icons.power_settings_new_rounded,
+        text: 'برای دیدن لیست سرورها، اول دکمهٔ اتصال را بزن.',
+      );
+    }
     // the main group (all the subscription's servers), even if the proxies page last switched
     // to a routing rule's group: this list is about the home screen's connection
-    final main = running && overview.hasValue ? ref.read(proxiesOverviewNotifierProvider.notifier).mainGroup : null;
-
-    final Widget body;
-    if (!running) {
-      body = _PickerMessage(
-        icon: Icons.power_settings_new_rounded,
-        title: 'اول وصل شو',
-        text: 'برای دیدن و انتخاب سرورها، اول دکمهٔ بزرگ اتصال را در صفحهٔ اصلی بزن.',
-        actionLabel: 'باشه',
-        onAction: () => Navigator.of(context).pop(),
-      );
-    } else if (overview.hasError && !overview.hasValue) {
-      body = _PickerMessage(
+    final main = overview.hasValue ? notifier.mainGroup : null;
+    if (main != null) return _LoadedServerList(group: main);
+    if (overview.hasError) {
+      return _PanelMessage(
         icon: Icons.refresh_rounded,
         title: 'لیست سرورها نیامد',
         text: 'دوباره امتحان کن.',
         actionLabel: 'تلاش دوباره',
         onAction: () => ref.invalidate(proxiesOverviewNotifierProvider),
       );
-    } else if (main == null) {
-      body = const _PickerMessage(
-        icon: Icons.hourglass_top_rounded,
-        title: 'در حال آماده کردن لیست سرورها…',
-        text: 'چند لحظه صبر کن.',
-      );
-    } else {
-      body = _PickerList(group: main);
     }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 12, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'انتخاب سرور',
-                  style: theme.textTheme.titleLarge?.copyWith(fontSize: 24, fontWeight: FontWeight.w800),
-                ),
-              ),
-              IconButton(
-                tooltip: 'بستن',
-                iconSize: 30,
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ],
-          ),
-        ),
-        Expanded(child: body),
-      ],
+    return const _PanelMessage(
+      icon: Icons.hourglass_top_rounded,
+      text: 'در حال آماده کردن لیست سرورها…',
+      loading: true,
     );
   }
 }
 
-class _PickerList extends ConsumerWidget {
-  const _PickerList({required this.group});
+/// The list itself, once the core has sent the main group: the two test buttons, the automatic
+/// choice, and the servers.
+class _LoadedServerList extends ConsumerStatefulWidget {
+  const _LoadedServerList({required this.group});
 
   final OutboundGroup group;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_LoadedServerList> createState() => _LoadedServerListState();
+}
+
+class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
+  bool _pingBusy = false;
+  bool _speedBusy = false;
+
+  OutboundGroup get _group => widget.group;
+
+  /// The subscription's servers (the automatic groups are the row on top), the ones in use
+  /// first and the resting ones after, each part in the fast-first order the core sent.
+  List<OutboundInfo> get _servers {
+    final all = <OutboundInfo>[];
+    for (final p in _group.items) {
+      if (!p.isGroup) all.add(p);
+    }
+    return [...all.where((p) => !p.resting), ...all.where((p) => p.resting)];
+  }
+
+  /// The row highlights at the tap (optimistic); the core's own update follows on its stream.
+  void _select(String tag) {
+    unawaited(ref.read(proxiesOverviewNotifierProvider.notifier).changeProxy(_group.tag, tag));
+  }
+
+  /// Pings every server of the subscription, a few at a time; each row fills in as its answer
+  /// arrives (the resting ones are woken for their test, as the proxies page does).
+  Future<void> _pingAll() async {
+    if (_pingBusy) return;
+    final tags = <String>[];
+    for (final p in _group.items) {
+      if (!p.isGroup) tags.add(p.tag);
+    }
+    if (tags.isEmpty) return;
+    setState(() => _pingBusy = true);
+    try {
+      await ref.read(proxiesOverviewNotifierProvider.notifier).urlTestProxies(tags);
+    } finally {
+      if (mounted) setState(() => _pingBusy = false);
+    }
+  }
+
+  /// Tests the speed of the servers, one after the other: the download and then the upload of
+  /// each, as the sheet of one server does (not the "speed test direction" setting, so a row
+  /// gets both numbers). Up to the limit the settings name (uploadTestLimit, 20 by default)
+  /// every server is tested; a longer list, only the fastest ones that fit the limit, as the
+  /// proxies page does. Resting servers are left asleep.
+  Future<void> _speedAll() async {
+    if (_speedBusy) return;
+    final awake = <OutboundInfo>[];
+    for (final p in _group.items) {
+      if (!p.isGroup && !p.resting) awake.add(p);
+    }
+    if (awake.isEmpty) return;
+    final notifier = ref.read(proxiesOverviewNotifierProvider.notifier);
+    final limit = ref.read(ConfigOptions.uploadTestLimit);
+    setState(() => _speedBusy = true);
+    try {
+      if (limit <= 0 || awake.length <= limit) {
+        // the group's tag: the core tests each of its servers in turn
+        await notifier.downloadTest(_group.tag);
+        await notifier.uploadTest(_group.tag);
+      } else {
+        var chosen = fastestProxies(awake, limit);
+        // nothing pinged yet: fall back to the first ones of the list
+        if (chosen.isEmpty) chosen = awake.take(limit).map((p) => p.tag).toList();
+        for (final tag in chosen) {
+          await notifier.downloadTest(tag);
+          await notifier.uploadTest(tag);
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _speedBusy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final notifier = ref.read(proxiesOverviewNotifierProvider.notifier);
+    final group = widget.group;
     final usesBalance = ref.watch(ConfigOptions.defaultProxy).usesBalanceGroup;
     final autoTag = usesBalance ? balanceGroupTag : lowestGroupTag;
-    final autoSelected = group.selected == lowestGroupTag || group.selected == balanceGroupTag || group.selected == autoTag;
-    final autoTitle = usesBalance ? 'انتخاب خودکار' : 'سریعترین (خودکار)';
-    final autoSubtitle = usesBalance ? 'طبق تنظیمات «انتخاب خودکار»' : 'خودش سریعترین سرور را انتخاب میکند';
+    final selected = group.selected;
+    final autoSelected = selected == lowestGroupTag || selected == balanceGroupTag;
+    final autoTitle = usesBalance ? 'انتخاب خودکار' : 'سریع‌ترین (خودکار)';
+    final autoSubtitle = usesBalance ? 'طبق تنظیمات «انتخاب خودکار»' : 'خودش سریع‌ترین سرور را انتخاب می‌کند';
 
-    // the subscription's servers only (the automatic groups are the row on top), the ones in
-    // use first and the resting ones after, each part in the fast-first order the core sent
-    final servers = group.items.where((p) => !p.isGroup).toList();
-    final ordered = [...servers.where((p) => !p.resting), ...servers.where((p) => p.resting)];
-
-    void select(String tag) {
-      // the row highlights at the tap (optimistic); the core's own update follows on its stream
-      unawaited(notifier.changeProxy(group.tag, tag));
-      Navigator.of(context).pop();
+    final servers = _servers;
+    final limit = ref.watch(ConfigOptions.uploadTestLimit);
+    var awakeCount = 0;
+    for (final p in group.items) {
+      if (!p.isGroup && !p.resting) awakeCount++;
     }
-
-    // bigger type in the rows than the generic list, for the same older eyes as the home screen
-    final rowsTheme = theme.copyWith(
-      listTileTheme: theme.listTileTheme.copyWith(
-        titleTextStyle: theme.textTheme.titleMedium?.copyWith(
-          fontSize: 19,
-          fontWeight: FontWeight.w600,
-          color: scheme.onSurface,
-        ),
-        subtitleTextStyle: theme.textTheme.bodyMedium?.copyWith(fontSize: 15, color: scheme.onSurfaceVariant),
-      ),
-    );
+    final speedLabel = limit > 0 && awakeCount > limit ? 'تست سرعت $limit سرور سریع' : 'تست سرعت همه';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: _AutoTile(
-            title: autoTitle,
-            subtitle: autoSubtitle,
-            selected: autoSelected,
-            onTap: () => select(autoTag),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _ActionButton(
+                  icon: Icons.network_ping_rounded,
+                  label: 'تست پینگ همه',
+                  busy: _pingBusy,
+                  onTap: _pingAll,
+                ),
+              ),
+              const Gap(10),
+              Expanded(
+                child: _ActionButton(
+                  icon: Icons.speed_rounded,
+                  label: speedLabel,
+                  busy: _speedBusy,
+                  onTap: _speedAll,
+                ),
+              ),
+            ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 20, 6),
-          child: Text(
-            'یا یک سرور را دستی انتخاب کن',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
+        const Gap(10),
+        _AutoTile(
+          title: autoTitle,
+          subtitle: autoSubtitle,
+          selected: autoSelected,
+          onTap: () => _select(autoTag),
         ),
+        const Gap(8),
         Expanded(
-          child: ordered.isEmpty
+          child: servers.isEmpty
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -299,22 +218,22 @@ class _PickerList extends ConsumerWidget {
                     ),
                   ),
                 )
-              : Theme(
-                  data: rowsTheme,
-                  child: ListView.builder(
-                    padding: const EdgeInsetsDirectional.only(start: 8, end: 8, bottom: 16),
-                    itemCount: ordered.length,
-                    itemBuilder: (context, index) {
-                      final server = ordered[index];
-                      return ProxyTile(
-                        server,
-                        key: ValueKey(server.tag),
-                        selected: group.selected == server.tag,
-                        quiet: true,
-                        onTap: () => select(server.tag),
-                      );
-                    },
-                  ),
+              : ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  itemCount: servers.length,
+                  itemBuilder: (context, index) {
+                    final server = servers[index];
+                    return Padding(
+                      key: ValueKey(server.tag),
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: _ServerRow(
+                        server: server,
+                        selected: selected == server.tag,
+                        onTap: () => _select(server.tag),
+                        onLongPress: () => showServerActions(context, server.tag),
+                      ),
+                    );
+                  },
                 ),
         ),
       ],
@@ -322,8 +241,36 @@ class _PickerList extends ConsumerWidget {
   }
 }
 
-/// The automatic (fastest) choice, at the top of the list: one tap goes back to it from any
-/// server picked by hand.
+/// One of the two test buttons above the list: an icon and a short word, tall enough for a
+/// thumb; a small spinner takes the icon's place while its test runs.
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({required this.icon, required this.label, required this.busy, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return FilledButton.tonalIcon(
+      onPressed: busy ? null : onTap,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        textStyle: theme.textTheme.titleMedium?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.15),
+      ),
+      icon: busy
+          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4))
+          : Icon(icon, size: 22),
+      label: Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
+    );
+  }
+}
+
+/// The automatic (fastest) choice, right above the servers: one tap goes back to it from any
+/// server picked by hand. It looks selected (filled, with a tick) while the core runs on it.
 class _AutoTile extends StatelessWidget {
   const _AutoTile({required this.title, required this.subtitle, required this.selected, required this.onTap});
 
@@ -338,46 +285,56 @@ class _AutoTile extends StatelessWidget {
     final scheme = theme.colorScheme;
     final fg = selected ? scheme.onPrimaryContainer : scheme.onSurface;
     return Material(
-      color: selected ? scheme.primaryContainer : scheme.surfaceContainerHighest.withValues(alpha: .45),
-      borderRadius: BorderRadius.circular(18),
+      color: selected ? scheme.primaryContainer : scheme.surfaceContainerHighest.withValues(alpha: .5),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: selected ? scheme.primary : Colors.transparent, width: 1.6),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 76),
+          constraints: const BoxConstraints(minHeight: 62),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
-                  child: Icon(Icons.bolt_rounded, color: scheme.onPrimary, size: 30),
+                  child: Icon(Icons.bolt_rounded, color: scheme.onPrimary, size: 28),
                 ),
-                const Gap(12),
+                const Gap(10),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: theme.textTheme.titleMedium?.copyWith(fontSize: 19, fontWeight: FontWeight.w800, color: fg)),
-                      const Gap(2),
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w800, color: fg),
+                      ),
+                      const Gap(1),
                       Text(
                         subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          fontSize: 14,
+                          fontSize: 13,
                           color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Gap(8),
+                const Gap(6),
                 Icon(
                   selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                  size: 30,
-                  color: selected ? scheme.primary : scheme.outline,
+                  size: 28,
+                  color: selected ? scheme.onPrimaryContainer : scheme.outline,
                 ),
               ],
             ),
@@ -388,16 +345,491 @@ class _AutoTile extends StatelessWidget {
   }
 }
 
-/// A plain centered note in the sheet: the list is not there yet, or cannot be seen before
-/// connecting, with one big optional button.
-class _PickerMessage extends StatelessWidget {
-  const _PickerMessage({required this.icon, required this.title, required this.text, this.actionLabel, this.onAction});
+/// One server in the list: its flag, its name, its ping in milliseconds (green, orange or red by
+/// how quick it is) and its speed once tested. A tap picks it; keeping a finger on it opens the
+/// sheet of its own tests.
+class _ServerRow extends ConsumerWidget {
+  const _ServerRow({required this.server, required this.selected, required this.onTap, required this.onLongPress});
+
+  final OutboundInfo server;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final t = ref.watch(translationsProvider).requireValue;
+    final fg = selected ? scheme.onPrimaryContainer : scheme.onSurface;
+    final muted = selected ? scheme.onPrimaryContainer.withValues(alpha: .75) : scheme.onSurfaceVariant;
+
+    final delay = server.urlTestDelay;
+    final valid = ConnectionConst.isValidDelay(delay);
+    final resting = server.resting;
+    final failed = !resting && !valid && (delay >= ConnectionConst.maxDelay || delay < 0 || server.status == Status.FAILED);
+
+    final name = server.displayName(t);
+    final speed = _speedSummary(server);
+
+    final semantic = StringBuffer(name);
+    if (valid) {
+      semantic.write('، پینگ $delay میلی‌ثانیه');
+    } else if (failed) {
+      semantic.write('، پینگ گرفته نشد');
+    }
+    if (selected) semantic.write('، انتخاب فعلی');
+    semantic.write('. برای انتخاب بزن؛ برای تست پینگ و سرعت نگه دار.');
+
+    final Widget ping;
+    if (valid) {
+      ping = Text(
+        '$delay ms',
+        textDirection: TextDirection.ltr,
+        style: TextStyle(
+          fontSize: 15,
+          height: 1.15,
+          fontWeight: FontWeight.w800,
+          color: epicPingColor(context, delay),
+        ),
+      );
+    } else if (resting) {
+      ping = Icon(Icons.bedtime_outlined, size: 18, color: muted);
+    } else if (failed) {
+      ping = Icon(Icons.wifi_off_rounded, size: 18, color: scheme.error);
+    } else {
+      ping = Text('—', style: TextStyle(fontSize: 16, height: 1.15, fontWeight: FontWeight.w700, color: muted));
+    }
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semantic.toString(),
+      onTap: onTap,
+      onLongPress: onLongPress,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? scheme.primaryContainer : scheme.surfaceContainerHighest.withValues(alpha: .5),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: selected ? scheme.primary : Colors.transparent, width: 1.6),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 66),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 42,
+                    height: 42,
+                    child: Center(
+                      child: proxyCountryFlag(server.flagCountries(ProxyFlag.bubble), size: 40),
+                    ),
+                  ),
+                  const Gap(10),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(fontSize: 17.5, fontWeight: FontWeight.w700, color: fg),
+                        ),
+                        if (speed.isNotEmpty) ...[
+                          const Gap(2),
+                          Text(
+                            speed,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600, color: muted),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const Gap(6),
+                  SizedBox(width: 62, child: Align(alignment: AlignmentDirectional.centerEnd, child: ping)),
+                  const Gap(6),
+                  Icon(
+                    selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    size: 26,
+                    color: selected ? scheme.onPrimaryContainer : scheme.outline.withValues(alpha: .8),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The speeds a row shows under the server's name, once it has been speed-tested: the upload
+/// and the download (bytes a second; 0 untested, below zero failed). Empty before any test.
+String _speedSummary(OutboundInfo server) {
+  final parts = <String>[];
+  final up = server.uploadSpeed.toInt();
+  final down = server.downloadSpeed.toInt();
+  if (server.uploadTesting || server.uploadQueued) {
+    parts.add('تست آپلود…');
+  } else if (up > 0) {
+    parts.add('آپلود ${formatMbps(up)} Mbps');
+  } else if (up < 0) {
+    parts.add('آپلود ناموفق');
+  }
+  if (server.downloadTesting || server.downloadQueued) {
+    parts.add('تست دانلود…');
+  } else if (down > 0) {
+    parts.add('دانلود ${formatMbps(down)} Mbps');
+  } else if (down < 0) {
+    parts.add('دانلود ناموفق');
+  }
+  return parts.join(' · ');
+}
+
+/// The sheet of one server, opened by keeping a finger on its row: its name and flag, its ping
+/// and its speeds, and two big buttons that test this server only. Closing it is the handle or
+/// the cross; the home list stays as it was underneath.
+Future<void> showServerActions(BuildContext context, String tag) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 560),
+    builder: (sheetContext) => Directionality(
+      // Persian labels and phone numbers read right to left, whatever the phone's language
+      textDirection: TextDirection.rtl,
+      child: _ServerActionsSheet(tag: tag),
+    ),
+  );
+}
+
+OutboundInfo? _findServer(OutboundGroup? group, String tag) {
+  if (group == null) return null;
+  for (final p in group.items) {
+    if (!p.isGroup && p.tag == tag) return p;
+  }
+  return null;
+}
+
+class _ServerActionsSheet extends ConsumerStatefulWidget {
+  const _ServerActionsSheet({required this.tag});
+
+  final String tag;
+
+  @override
+  ConsumerState<_ServerActionsSheet> createState() => _ServerActionsSheetState();
+}
+
+class _ServerActionsSheetState extends ConsumerState<_ServerActionsSheet> {
+  bool _pinging = false;
+  bool _speeding = false;
+
+  /// Pings this server alone. The notifier waits for the core to finish, so the button's spinner
+  /// stays until the new ping is in.
+  Future<void> _testPing() async {
+    if (_pinging) return;
+    setState(() => _pinging = true);
+    try {
+      await ref.read(proxiesOverviewNotifierProvider.notifier).urlTest(widget.tag);
+    } finally {
+      if (mounted) setState(() => _pinging = false);
+    }
+  }
+
+  /// Tests this server's download and then its upload, as the app's "both" speed test does: the
+  /// core runs the two in turn, never at once. The numbers appear in the card and in the list.
+  Future<void> _testSpeed() async {
+    if (_speeding) return;
+    setState(() => _speeding = true);
+    try {
+      final notifier = ref.read(proxiesOverviewNotifierProvider.notifier);
+      await notifier.downloadTest(widget.tag);
+      await notifier.uploadTest(widget.tag);
+    } finally {
+      if (mounted) setState(() => _speeding = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final t = ref.watch(translationsProvider).requireValue;
+    final overview = ref.watch(proxiesOverviewNotifierProvider);
+    final notifier = ref.read(proxiesOverviewNotifierProvider.notifier);
+    final main = overview.hasValue ? notifier.mainGroup : null;
+    final server = _findServer(main, widget.tag);
+
+    final Widget content;
+    if (server == null) {
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.search_off_rounded, size: 44, color: scheme.onSurfaceVariant),
+          const Gap(12),
+          Text(
+            'این سرور دیگر در لیست نیست.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const Gap(16),
+          FilledButton.tonal(onPressed: () => Navigator.of(context).pop(), child: const Text('باشه')),
+        ],
+      );
+    } else {
+      final delay = server.urlTestDelay;
+      final valid = ConnectionConst.isValidDelay(delay);
+      final pingFailed = delay >= ConnectionConst.maxDelay || delay < 0 || server.status == Status.FAILED;
+      final up = server.uploadSpeed.toInt();
+      final down = server.downloadSpeed.toInt();
+
+      final Widget pingValue;
+      if (_pinging) {
+        pingValue = const _BusyLine(label: 'در حال گرفتن پینگ…');
+      } else if (valid) {
+        pingValue = Text(
+          '$delay میلی‌ثانیه',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: epicPingColor(context, delay)),
+        );
+      } else if (pingFailed) {
+        pingValue = Text(
+          'پینگ گرفته نشد؛ دوباره امتحان کن',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: scheme.error),
+        );
+      } else {
+        pingValue = Text('هنوز تست نشده', style: TextStyle(fontSize: 16, color: scheme.onSurfaceVariant));
+      }
+
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 46,
+                height: 46,
+                child: Center(child: proxyCountryFlag(server.flagCountries(ProxyFlag.bubble), size: 42)),
+              ),
+              const Gap(12),
+              Expanded(
+                child: Text(
+                  server.displayName(t),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+              ),
+              IconButton(
+                tooltip: 'بستن',
+                iconSize: 28,
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+          const Gap(8),
+          _InfoCard(icon: Icons.network_ping_rounded, title: 'پینگ', child: pingValue),
+          const Gap(10),
+          _InfoCard(
+            icon: Icons.speed_rounded,
+            title: 'سرعت',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SpeedLine(
+                  label: 'دانلود',
+                  speed: down,
+                  testing: server.downloadTesting || server.downloadQueued,
+                  waiting: _speeding,
+                ),
+                const Gap(6),
+                _SpeedLine(
+                  label: 'آپلود',
+                  speed: up,
+                  testing: server.uploadTesting || server.uploadQueued,
+                  waiting: _speeding,
+                ),
+                const Gap(6),
+                Text(
+                  'تست سرعت با حجم کم انجام می‌شود و عددی تقریبی است.',
+                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 12.5, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          const Gap(14),
+          FilledButton.tonalIcon(
+            onPressed: _pinging ? null : _testPing,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(58),
+              textStyle: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            icon: _pinging
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.6))
+                : const Icon(Icons.network_ping_rounded, size: 26),
+            label: Text(_pinging ? 'در حال گرفتن پینگ…' : 'تست پینگ این سرور'),
+          ),
+          const Gap(10),
+          FilledButton.tonalIcon(
+            onPressed: _speeding ? null : _testSpeed,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(58),
+              textStyle: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            icon: _speeding
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.6))
+                : const Icon(Icons.speed_rounded, size: 26),
+            label: Text(_speeding ? 'در حال تست سرعت…' : 'تست سرعت این سرور'),
+          ),
+        ],
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.viewInsetsOf(context).bottom),
+      child: content,
+    );
+  }
+}
+
+/// One of the sheet's two cards: a small heading with an icon, then the value.
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.icon, required this.title, required this.child});
 
   final IconData icon;
   final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: .6),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 24, color: scheme.primary),
+          const Gap(10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const Gap(4),
+                child,
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A line of a card while its test runs: a small spinner and a word.
+class _BusyLine extends StatelessWidget {
+  const _BusyLine({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: scheme.primary)),
+        const Gap(8),
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: scheme.primary),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One direction of the sheet's speed card: "دانلود" or "آپلود" and its result.
+/// [speed] is bytes a second: 0 untested, below zero failed.
+class _SpeedLine extends StatelessWidget {
+  const _SpeedLine({required this.label, required this.speed, required this.testing, required this.waiting});
+
+  final String label;
+  final int speed;
+  final bool testing;
+  final bool waiting;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final Widget value;
+    if (testing) {
+      value = const _BusyLine(label: 'در حال تست…');
+    } else if (speed > 0) {
+      value = Text(
+        '${formatMbps(speed)} Mbps',
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: uploadSpeedColor(context, speed)),
+      );
+    } else if (speed < 0) {
+      value = Text('ناموفق', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: scheme.error));
+    } else if (waiting) {
+      value = Text('در انتظار…', style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant));
+    } else {
+      value = Text('تست نشده', style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant));
+    }
+    return Row(
+      children: [
+        SizedBox(width: 56, child: Text(label, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
+        Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: value)),
+      ],
+    );
+  }
+}
+
+/// A plain centered note in the list's place: no subscription yet, not connected yet, the list
+/// on its way or refused, with one big optional button.
+class _PanelMessage extends StatelessWidget {
+  const _PanelMessage({
+    required this.icon,
+    required this.text,
+    this.title,
+    this.actionLabel,
+    this.onAction,
+    this.loading = false,
+  });
+
+  final IconData icon;
   final String text;
+  final String? title;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -405,23 +837,36 @@ class _PickerMessage extends StatelessWidget {
     final scheme = theme.colorScheme;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 64, color: scheme.primary),
-            const Gap(16),
-            Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontSize: 22, fontWeight: FontWeight.w800)),
+            if (loading)
+              SizedBox(width: 34, height: 34, child: CircularProgressIndicator(strokeWidth: 3, color: scheme.primary))
+            else
+              Icon(icon, size: 40, color: scheme.primary),
             const Gap(10),
-            Text(text, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge?.copyWith(fontSize: 17, height: 1.5, color: scheme.onSurfaceVariant)),
+            if (title != null) ...[
+              Text(
+                title!,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const Gap(4),
+            ],
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(fontSize: 15, height: 1.5, color: scheme.onSurfaceVariant),
+            ),
             if (onAction != null) ...[
-              const Gap(24),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(200, 56),
-                  textStyle: theme.textTheme.titleMedium?.copyWith(fontSize: 19, fontWeight: FontWeight.w700),
-                ),
+              const Gap(12),
+              FilledButton.tonal(
                 onPressed: onAction,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(160, 48),
+                  textStyle: theme.textTheme.titleSmall?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
                 child: Text(actionLabel ?? 'باشه'),
               ),
             ],
