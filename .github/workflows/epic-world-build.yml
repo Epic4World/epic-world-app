@@ -1,0 +1,210 @@
+# EPIC World: the fork's own build.
+#
+# The rebrand lives in tools/ and is applied here, on a fresh checkout of this fork, so the
+# fork's commits stay close to upstream and the 100+ edited files keep one source of truth.
+#
+# This fork carries no signing secrets, so:
+#   * the APKs are signed with Android's debug keystore: installable on a phone, not uploadable
+#     to Google Play (README-fa.md shows how to switch to a release keystore);
+#   * the Windows Setup.exe and portable zip are left unsigned (SmartScreen will warn);
+#   * nothing is reported to Sentry.
+name: EPIC World build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/epic-world-build.yml'
+      - 'tools/epic-world-branding.py'
+      - 'tools/epic-world-i18n.py'
+      - 'tools/epic-world-rebrand.py'
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: Which packages to build
+        type: choice
+        options: [both, android, windows]
+        default: both
+
+env:
+  CHANNEL: prod
+  # The Makefile uses the POSIX rm of the runner instead of cmd's rmdir.
+  IS_GITHUB_ACTIONS: 1
+
+jobs:
+  android:
+    name: android-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.targets != 'windows' }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      # JDK 21, as Flutter uses with Android Studio's: AGP's lint calls Java 21 APIs.
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+
+      - name: Apply the EPIC World rebrand
+        run: |
+          python3 -m pip install --quiet pillow numpy
+          python3 tools/epic-world-rebrand.py
+          python3 tools/epic-world-i18n.py
+          python3 tools/epic-world-branding.py
+
+      - name: Show what the rebrand changed
+        run: |
+          git status --short
+          echo "changed files: $(git status --short | wc -l)"
+          grep -n 'applicationId' android/app/build.gradle* | head -3
+          grep -n '"appTitle"' assets/translations/fa.i18n.json assets/translations/en.i18n.json
+
+      - uses: ./.github/actions/setup-flutter
+        with:
+          platform: android-apk
+          generated-code: 'false'
+
+      # Maven Central rate-limits the runners; Google's mirror has the same files.
+      - name: Resolve Maven Central through Google's mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cp .github/gradle/maven-central-mirror.init.gradle ~/.gradle/init.d/
+
+      - name: Build the APKs
+        run: |
+          set -o pipefail
+          for wait in 90 180 0; do
+            if make android-apk-release 2>&1 | tee build.log; then exit 0; fi
+            if [[ $wait == 0 ]] || ! grep -qE 'status code 429|Could not (GET|resolve)|while downloading artifacts' build.log; then
+              exit 1
+            fi
+            echo "::warning::a download failed; building again in ${wait}s"
+            sleep "$wait"
+          done
+
+      - name: Collect the APKs
+        run: |
+          apk=build/app/outputs/flutter-apk
+          ls -R build/app/outputs || true
+          mkdir -p out
+          cp $apk/*arm64-v8a*.apk out/EPIC-World-Android-arm64.apk || echo "no arm64 apk"
+          cp $apk/*armeabi-v7a*.apk out/EPIC-World-Android-arm7.apk || echo "no arm7 apk"
+          cp $apk/*x86_64*.apk out/EPIC-World-Android-x86_64.apk || echo "no x64 apk"
+          cp $apk/app-release.apk out/EPIC-World-Android-universal.apk || echo "no universal apk"
+          ls -la out
+
+      # No APK, no claim: this step stops the run before a release could pretend to hold one.
+      - name: Fail when no APK was produced
+        run: |
+          found=$(ls out/*.apk 2>/dev/null | wc -l)
+          echo "APKs: $found"
+          if [ "$found" -eq 0 ]; then
+            echo "::error::the build produced no APK"
+            exit 1
+          fi
+          for f in out/*.apk; do
+            unzip -l "$f" | grep -q 'AndroidManifest.xml' || { echo "::error::$f is not an APK"; exit 1; }
+            echo "$f: $(stat -c %s "$f") bytes"
+          done
+
+      - name: Upload the APKs as a workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: epic-world-android
+          path: out
+          retention-days: 5
+          compression-level: 0
+          if-no-files-found: warn
+
+      - name: Publish the APKs as a release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="epic-world-android-$(date -u +%Y%m%d)-${{ github.run_number }}"
+          gh release create "$tag" out/*.apk \
+            --repo "${{ github.repository }}" \
+            --title "EPIC World (Android) $tag" \
+            --notes "خروجی خودکار بیلد EPIC World برای اندروید. امضاشده با کلید پیشفرض دیباگ اندروید: روی گوشی نصب میشود، ولی برای گوگلپلی باید با کلید انتشار امضا شود (README-fa.md)."
+          echo "APK release: https://github.com/${{ github.repository }}/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    name: windows-setup
+    runs-on: windows-latest
+    timeout-minutes: 120
+    # A Windows failure must not stop the Android release.
+    continue-on-error: true
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.targets != 'android' }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Apply the EPIC World rebrand
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pillow numpy
+          python tools/epic-world-rebrand.py
+          python tools/epic-world-i18n.py
+          python tools/epic-world-branding.py
+
+      - uses: ./.github/actions/setup-flutter
+        with:
+          platform: windows
+          generated-code: 'false'
+
+      # No signing material is configured, so no Sign Tool is registered for Inno Setup and the
+      # packages come out unsigned.
+      - name: Build the Setup.exe
+        continue-on-error: true
+        run: make windows-exe-release
+
+      - name: Build the portable zip
+        continue-on-error: true
+        run: make windows-zip-release
+
+      - name: Collect the Windows packages
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse dist -File -ErrorAction SilentlyContinue | Select-Object FullName, Length
+          New-Item -ItemType Directory -Force out | Out-Null
+          $setup = Get-ChildItem -Recurse dist -Filter '*Setup*.exe' -File | Select-Object -First 1
+          if ($setup) { Copy-Item $setup.FullName 'out/EPIC-World-Windows-Setup-x64.exe' } else { Write-Host 'no Setup.exe' }
+          $zip = Get-ChildItem -Recurse dist -Filter '*.zip' -File | Select-Object -First 1
+          if ($zip) { Copy-Item $zip.FullName 'out/EPIC-World-Windows-Portable-x64.zip' } else { Write-Host 'no portable zip' }
+          Get-ChildItem out -File | Select-Object Name, Length
+
+      - name: Upload the Windows packages as a workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: epic-world-windows
+          path: out
+          retention-days: 5
+          if-no-files-found: warn
+
+      - name: Publish the Windows packages as a release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $files = Get-ChildItem out -File -ErrorAction SilentlyContinue
+          if (-not $files) { Write-Host 'nothing was packaged, no release'; exit 0 }
+          $tag = "epic-world-windows-$(Get-Date -Format yyyyMMdd)-${{ github.run_number }}"
+          $paths = $files | ForEach-Object { $_.FullName }
+          gh release create $tag $paths --repo "${{ github.repository }}" --title "EPIC World (Windows) $tag" --notes "خروجی خودکار بیلد EPIC World برای ویندوز (بدون امضای Authenticode؛ ویندوز ممکن است هشدار SmartScreen بدهد)."
+          Write-Host "Windows release: https://github.com/${{ github.repository }}/releases/tag/$tag"
