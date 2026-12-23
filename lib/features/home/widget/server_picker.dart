@@ -441,7 +441,6 @@ class _ServerRow extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final t = ref.watch(translationsProvider).requireValue;
     final s = t.pages.home.serverList;
-    final sheet = t.pages.home.serverSheet;
     final fg = selected ? scheme.onPrimaryContainer : scheme.onSurface;
     final muted = selected ? scheme.onPrimaryContainer.withValues(alpha: .75) : scheme.onSurfaceVariant;
 
@@ -460,18 +459,18 @@ class _ServerRow extends ConsumerWidget {
       final up = server.uploadSpeed.toInt();
       final down = server.downloadSpeed.toInt();
       if (server.uploadTesting || server.uploadQueued) {
-        parts.add(sheet.testingUpload);
+        parts.add(s.testingUpload);
       } else if (up > 0) {
-        parts.add(sheet.uploadSpeed(speed: formatMbps(up)));
+        parts.add(s.uploadSpeed(speed: formatMbps(up)));
       } else if (up < 0) {
-        parts.add(sheet.uploadFailed);
+        parts.add(s.uploadFailed);
       }
       if (server.downloadTesting || server.downloadQueued) {
-        parts.add(sheet.testingDownload);
+        parts.add(s.testingDownload);
       } else if (down > 0) {
-        parts.add(sheet.downloadSpeed(speed: formatMbps(down)));
+        parts.add(s.downloadSpeed(speed: formatMbps(down)));
       } else if (down < 0) {
-        parts.add(sheet.downloadFailed);
+        parts.add(s.downloadFailed);
       }
       return parts.join(' · ');
     }
