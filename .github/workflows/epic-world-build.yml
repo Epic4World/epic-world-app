@@ -15,6 +15,10 @@ on:
         type: choice
         options: [both, android, windows]
         default: both
+      build_number:
+        description: "versionCode to give this build; empty = 60200 + run number. Give the last build's own number to keep it unchanged."
+        required: false
+        default: ""
 
 env:
   CHANNEL: prod
@@ -94,11 +98,17 @@ jobs:
       # run, so each run gets 60200 + its run number: always above upstream and above every
       # earlier EPIC World build. The visible version name stays 6.2.1.
       - name: Give this build a higher version code than the last one
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
           python3 - <<'PY'
           import os, re
           run = int(os.environ["GITHUB_RUN_NUMBER"])
-          code = 60200 + run
+          # a number given to a manual run is used as it is: with the last build's own number the
+          # version stays what was asked for, and Android still takes it as an update (it only
+          # refuses a number lower than the installed one)
+          chosen = os.environ.get("BUILD_NUMBER", "").strip()
+          code = int(chosen) if chosen else 60200 + run
           path = "pubspec.yaml"
           s = open(path, encoding="utf-8").read()
           new, n = re.subn(r"(?m)^version:\s*(\d+\.\d+\.\d+)\+\d+\s*$", rf"version: \1+{code}", s, count=1)
@@ -223,11 +233,15 @@ jobs:
       # the About page (6.2.1+60201). Give each run its own number, as the Android job does.
       - name: Give this build a higher version code than the last one
         shell: bash
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
           python - <<'PY2'
           import os, re
           run = int(os.environ["GITHUB_RUN_NUMBER"])
-          code = 60200 + run
+          # the same rule as the Android job: a given number wins over 60200 + run
+          chosen = os.environ.get("BUILD_NUMBER", "").strip()
+          code = int(chosen) if chosen else 60200 + run
           path = "pubspec.yaml"
           s = open(path, encoding="utf-8").read()
           new, n = re.subn(r"(?m)^version:\s*(\d+\.\d+\.\d+)\+\d+\s*$", rf"version: \1+{code}", s, count=1)
