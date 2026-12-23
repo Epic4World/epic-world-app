@@ -7,7 +7,7 @@ import 'package:hiddify/features/app_based_routing/model/app_package_info.dart';
 import 'package:hiddify/features/app_based_routing/overview/app_list_share_modal.dart';
 import 'package:hiddify/features/connection/widget/connection_health_sheet.dart';
 import 'package:hiddify/features/log/overview/logs_modals.dart';
-import 'package:hiddify/features/profile/add/add_profile_modal.dart';
+import 'package:hiddify/features/profile/add/epic_add_sheet.dart';
 import 'package:hiddify/features/profile/add/profile_files.dart';
 import 'package:hiddify/features/profile/overview/profiles_modal.dart';
 import 'package:hiddify/utils/link_parsers.dart';
@@ -67,10 +67,10 @@ class BottomSheetsNotifier extends _$BottomSheetsNotifier {
             message: t.dialogs.confirmation.addProfileByDeepLinkWarning.message(host: _deepLinkHost(url)),
           );
       if (isConfirmed) {
-        await _show(isScrollControlled: true, child: AddProfileModal(url: url));
+        await _show(isScrollControlled: true, child: EpicAddSheet(url: url));
       }
     } else {
-      await _show(isScrollControlled: true, child: AddProfileModal(url: url, paste: paste));
+      await _show(isScrollControlled: true, child: EpicAddSheet(url: url, paste: paste));
     }
   }
 
@@ -87,7 +87,7 @@ class BottomSheetsNotifier extends _$BottomSheetsNotifier {
             names: files.map((f) => f.name).join("\n"),
           ),
         );
-    if (isConfirmed) await _show(isScrollControlled: true, child: AddProfileModal(files: files));
+    if (isConfirmed) await _show(isScrollControlled: true, child: EpicAddSheet(files: files));
   }
 
   Future<void> showProfilesOverview() async => await _show(isScrollControlled: true, child: const ProfilesModal());
