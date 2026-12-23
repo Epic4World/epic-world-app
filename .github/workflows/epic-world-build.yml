@@ -1,13 +1,3 @@
-# EPIC World: the fork's own build.
-#
-# The rebrand lives in tools/ and is applied here, on a fresh checkout of this fork, so the
-# fork's commits stay close to upstream and the 100+ edited files keep one source of truth.
-#
-# This fork carries no signing secrets, so:
-#   * the APKs are signed with Android's debug keystore: installable on a phone, not uploadable
-#     to Google Play (README-fa.md shows how to switch to a release keystore);
-#   * the Windows Setup.exe and portable zip are left unsigned (SmartScreen will warn);
-#   * nothing is reported to Sentry.
 name: EPIC World build
 
 on:
@@ -15,9 +5,9 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/epic-world-build.yml'
-      - 'tools/epic-world-branding.py'
-      - 'tools/epic-world-i18n.py'
-      - 'tools/epic-world-rebrand.py'
+      - 'tools/**'
+      - 'lib/**'
+      - 'pubspec.yaml'
   workflow_dispatch:
     inputs:
       targets:
@@ -28,7 +18,6 @@ on:
 
 env:
   CHANNEL: prod
-  # The Makefile uses the POSIX rm of the runner instead of cmd's rmdir.
   IS_GITHUB_ACTIONS: 1
 
 jobs:
@@ -47,7 +36,6 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
 
-      # JDK 21, as Flutter uses with Android Studio's: AGP's lint calls Java 21 APIs.
       - name: Set up Java
         uses: actions/setup-java@v6
         with:
@@ -55,7 +43,7 @@ jobs:
           java-version: 21
 
       - name: Set up the Android SDK
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
         with:
           packages: platform-tools
 
@@ -65,10 +53,11 @@ jobs:
           python3 tools/epic-world-rebrand.py
           python3 tools/epic-world-i18n.py
           python3 tools/epic-world-branding.py
+          python3 tools/epic-world-icon.py
 
       - name: Show what the rebrand changed
         run: |
-          git status --short
+          git status --short | head -80
           echo "changed files: $(git status --short | wc -l)"
           grep -n 'applicationId' android/app/build.gradle* | head -3
           grep -n '"appTitle"' assets/translations/fa.i18n.json assets/translations/en.i18n.json
@@ -78,7 +67,6 @@ jobs:
           platform: android-apk
           generated-code: 'false'
 
-      # Maven Central rate-limits the runners; Google's mirror has the same files.
       - name: Resolve Maven Central through Google's mirror
         run: |
           mkdir -p ~/.gradle/init.d
@@ -107,7 +95,6 @@ jobs:
           cp $apk/app-release.apk out/EPIC-World-Android-universal.apk || echo "no universal apk"
           ls -la out
 
-      # No APK, no claim: this step stops the run before a release could pretend to hold one.
       - name: Fail when no APK was produced
         run: |
           found=$(ls out/*.apk 2>/dev/null | wc -l)
@@ -135,6 +122,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          found=$(ls out/*.apk 2>/dev/null | wc -l)
+          if [ "$found" -eq 0 ]; then echo "no APK, no release"; exit 1; fi
           tag="epic-world-android-$(date -u +%Y%m%d)-${{ github.run_number }}"
           gh release create "$tag" out/*.apk \
             --repo "${{ github.repository }}" \
@@ -146,7 +135,6 @@ jobs:
     name: windows-setup
     runs-on: windows-latest
     timeout-minutes: 120
-    # A Windows failure must not stop the Android release.
     continue-on-error: true
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.targets != 'android' }}
     permissions:
@@ -161,14 +149,13 @@ jobs:
           python tools/epic-world-rebrand.py
           python tools/epic-world-i18n.py
           python tools/epic-world-branding.py
+          python tools/epic-world-icon.py
 
       - uses: ./.github/actions/setup-flutter
         with:
           platform: windows
           generated-code: 'false'
 
-      # No signing material is configured, so no Sign Tool is registered for Inno Setup and the
-      # packages come out unsigned.
       - name: Build the Setup.exe
         continue-on-error: true
         run: make windows-exe-release
