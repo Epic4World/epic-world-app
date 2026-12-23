@@ -62,6 +62,53 @@ jobs:
           grep -n 'applicationId' android/app/build.gradle* | head -3
           grep -n '"appTitle"' assets/translations/fa.i18n.json assets/translations/en.i18n.json
 
+      # One fixed key for every EPIC World build, so a new APK installs as an UPDATE over the
+      # one already on the phone instead of asking to uninstall it first. Without the four
+      # ANDROID_SIGNING_* secrets Gradle falls back to a throw-away debug key generated on each
+      # runner, and Android refuses the update ("signatures do not match").
+      - name: Sign with the EPIC World key
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SIGNING_KEY:-}" ] || [ -z "${STORE_PASSWORD:-}" ] || [ -z "${KEY_PASSWORD:-}" ] || [ -z "${KEY_ALIAS:-}" ]; then
+            echo "::error::The ANDROID_SIGNING_* secrets are missing. Without the fixed EPIC World key the APK would be signed with a throw-away debug key and could not update an installed EPIC World. Set them as described in README-fa.md."
+            exit 1
+          fi
+          echo "$SIGNING_KEY" | base64 --decode > android/key.jks
+          printf '%s=%s\n' \
+            storeFile "$PWD/android/key.jks" \
+            storePassword "$STORE_PASSWORD" \
+            keyPassword "$KEY_PASSWORD" \
+            keyAlias "$KEY_ALIAS" > android/key.properties
+          keytool -list -v -keystore android/key.jks -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" | grep -E 'Alias name|Entry type|SHA256:' | head -3
+          sha=$(keytool -list -v -keystore android/key.jks -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" | awk -F'SHA256: ' '/SHA256:/ {print $2; exit}' | tr -d ':\r' | tr 'A-F' 'a-f')
+          [ -n "$sha" ] || { echo "::error::could not read the signer fingerprint from android/key.jks"; exit 1; }
+          echo "EXPECTED_SIGNER=$sha" >> "$GITHUB_ENV"
+
+      # Android only installs a new APK over an old one when its versionCode is not lower than
+      # the installed one. Upstream's pubspec carries the same build number (60201) in every
+      # run, so each run gets 60200 + its run number: always above upstream and above every
+      # earlier EPIC World build. The visible version name stays 6.2.1.
+      - name: Give this build a higher version code than the last one
+        run: |
+          python3 - <<'PY'
+          import os, re
+          run = int(os.environ["GITHUB_RUN_NUMBER"])
+          code = 60200 + run
+          path = "pubspec.yaml"
+          s = open(path, encoding="utf-8").read()
+          new, n = re.subn(r"(?m)^version:\s*(\d+\.\d+\.\d+)\+\d+\s*$", rf"version: \1+{code}", s, count=1)
+          if n != 1:
+              raise SystemExit("pubspec.yaml: version line not found")
+          open(path, "w", encoding="utf-8").write(new)
+          print(f"versionCode for run {run}: {code}")
+          PY
+          grep -n '^version:' pubspec.yaml
+
       - uses: ./.github/actions/setup-flutter
         with:
           platform: android-apk
@@ -94,6 +141,25 @@ jobs:
           cp $apk/*x86_64*.apk out/EPIC-World-Android-x86_64.apk || echo "no x64 apk"
           cp $apk/app-release.apk out/EPIC-World-Android-universal.apk || echo "no universal apk"
           ls -la out
+
+      - name: Check that every APK carries the EPIC World key
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          apksigner=$(ls -d "$sdk"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$apksigner" ] && command -v apksigner >/dev/null 2>&1; then apksigner=$(command -v apksigner); fi
+          [ -x "$apksigner" ] || { echo "::error::apksigner not found (sdk=$sdk)"; exit 1; }
+          echo "expected signer SHA-256: $EXPECTED_SIGNER"
+          for f in out/*.apk; do
+            "$apksigner" verify --verbose "$f" > /dev/null
+            got=$("$apksigner" verify --print-certs "$f" | awk -F'SHA-256 digest: ' '/SHA-256 digest/ {print $2; exit}' | tr -d '\r' | tr 'A-F' 'a-f')
+            echo "$f -> $got"
+            if [ "$got" != "$EXPECTED_SIGNER" ]; then
+              echo "::error::$f is not signed with the EPIC World key (got '$got', expected '$EXPECTED_SIGNER')"
+              exit 1
+            fi
+          done
+          echo "all APKs are signed with the EPIC World key" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fail when no APK was produced
         run: |
@@ -128,7 +194,7 @@ jobs:
           gh release create "$tag" out/*.apk \
             --repo "${{ github.repository }}" \
             --title "EPIC World (Android) $tag" \
-            --notes "خروجی خودکار بیلد EPIC World برای اندروید. امضاشده با کلید پیشفرض دیباگ اندروید: روی گوشی نصب میشود، ولی برای گوگلپلی باید با کلید انتشار امضا شود (README-fa.md)."
+            --notes "خروجی خودکار بیلد EPIC World برای اندروید. همهٔ بیلدها با یک کلید ثابتِ EPIC World امضا می‌شوند و versionCode هر بیلد از بیلد قبلی بیشتر است، پس این نسخه روی نسخهٔ نصب‌شدهٔ همین کلید آپدیت می‌شود (بدون حذف). فقط بیلدهای ۱ تا ۸ که هنوز با کلید موقت امضا شده بودند یک‌بار باید حذف شوند. جزئیات: README-fa.md"
           echo "APK release: https://github.com/${{ github.repository }}/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
 
   windows:
