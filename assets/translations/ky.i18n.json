@@ -383,12 +383,8 @@
       "betaUpdates": "Бета жаңыртуулар",
       "betaUpdatesMsg": "Жаңы версияларды баарына чыкканга чейин алыңыз",
       "openWorkingDir": "Иштөө папкасын ачуу",
-      "sourceCode": "Булак коду",
       "telegramChannel": "Telegram каналы",
-      "termsAndConditions": "Колдонуу шарттары",
-      "privacyPolicy": "Купуялык саясаты",
-      "reportProblem": "Маселе тууралуу билдирүү",
-      "reportProblemMsg": "Журналдарды жана колдонмонун абалын иштеп чыгуучуларга жөнөтүңүз"
+      "privacyPolicy": "Купуялык саясаты"
     },
     "settings": {
       "title": "Жөндөөлөр",

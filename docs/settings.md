@@ -151,3 +151,11 @@ Changing the Psiphon region drops the remembered server (the tunnel core's rule)
 - **Font size.** `Preferences.epicFontScale` (`epic_font_scale`, 0.8–1.4, default 1.0) is read in
   `app.dart` and multiplied onto the system's text scale on every screen (`FontSizeSection` in
   Settings writes it).
+- **About keeps only the Telegram channel.** `AboutPage` no longer shows the report, source-code,
+  terms or privacy rows (their `pages.about.*` keys are gone from every locale; `privacyPolicy`
+  stays because the intro page uses it). The channel row, `TelegramChannelDialog` and the desktop
+  rail's `TelegramChannelButton` all use `Constants.telegramChannelUrl`
+  (`https://t.me/EpicWorldVPN`), opening `tg://resolve?domain=EpicWorldVPN` in the app first.
+- **Telegram channel in the desktop rail.** `MyAdaptiveLayout` puts `TelegramChannelButton` right
+  under the Settings destination: a labelled button in the extended rail and an icon with a
+  tooltip in the narrow one, with `SideBarStatsOverview` still at the bottom of the wide rail.

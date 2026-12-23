@@ -383,12 +383,8 @@
       "betaUpdates": "বিটা আপডেট",
       "betaUpdatesMsg": "সবার জন্য প্রকাশের আগেই নতুন সংস্করণ পান",
       "openWorkingDir": "ওয়ার্কিং ডিরেক্টরি খুলুন",
-      "sourceCode": "সোর্স কোড",
       "telegramChannel": "Telegram চ্যানেল",
-      "termsAndConditions": "শর্তাবলী",
-      "privacyPolicy": "গোপনীয়তা নীতি",
-      "reportProblem": "সমস্যা জানান",
-      "reportProblemMsg": "লগ এবং অ্যাপের অবস্থা ডেভেলপারদের কাছে পাঠান"
+      "privacyPolicy": "গোপনীয়তা নীতি"
     },
     "settings": {
       "title": "সেটিংস",

@@ -393,12 +393,8 @@
       "betaUpdates": "Бета-оновлення",
       "betaUpdatesMsg": "Отримуйте нові версії раніше, ніж вони вийдуть для всіх",
       "openWorkingDir": "Відкрити робочу теку",
-      "sourceCode": "Вихідний код",
       "telegramChannel": "Канал у Telegram",
-      "termsAndConditions": "Умови користування",
-      "privacyPolicy": "Політика конфіденційності",
-      "reportProblem": "Повідомити про проблему",
-      "reportProblemMsg": "Надішліть журнали та стан застосунку розробникам"
+      "privacyPolicy": "Політика конфіденційності"
     },
     "settings": {
       "title": "Налаштування",

@@ -383,12 +383,8 @@
       "betaUpdates": "Навсозиҳои бета",
       "betaUpdatesMsg": "Версияҳои навро пеш аз барои ҳама бароварданашон гиред",
       "openWorkingDir": "Кушодани ҷузвдони корӣ",
-      "sourceCode": "Коди сарчашма",
       "telegramChannel": "Канали Telegram",
-      "termsAndConditions": "Шартҳо ва қоидаҳо",
-      "privacyPolicy": "Сиёсати махфият",
-      "reportProblem": "Дар бораи мушкил хабар диҳед",
-      "reportProblemMsg": "Сабтҳо ва вазъияти барномаро ба таҳиягарон фиристед"
+      "privacyPolicy": "Сиёсати махфият"
     },
     "settings": {
       "title": "Танзимот",

@@ -383,12 +383,8 @@
       "betaUpdates": "Bètaupdates",
       "betaUpdatesMsg": "Krijg nieuwe versies voordat ze voor iedereen uitkomen",
       "openWorkingDir": "Werkmap openen",
-      "sourceCode": "Broncode",
       "telegramChannel": "Telegram-kanaal",
-      "termsAndConditions": "Algemene voorwaarden",
-      "privacyPolicy": "Privacybeleid",
-      "reportProblem": "Een probleem melden",
-      "reportProblemMsg": "Stuur de logboeken en de status van de app naar de ontwikkelaars"
+      "privacyPolicy": "Privacybeleid"
     },
     "settings": {
       "title": "Instellingen",

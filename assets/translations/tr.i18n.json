@@ -425,12 +425,8 @@
       "betaUpdates": "Beta güncellemeleri",
       "betaUpdatesMsg": "Yeni sürümleri herkese sunulmadan önce edinin",
       "openWorkingDir": "Çalışma dizinini aç",
-      "sourceCode": "Kaynak kodu",
       "telegramChannel": "Telegram kanalı",
-      "termsAndConditions": "Şartlar ve koşullar",
-      "privacyPolicy": "Gizlilik politikası",
-      "reportProblem": "Sorun bildir",
-      "reportProblemMsg": "Logları ve uygulama durumunu geliştiricilere gönderin"
+      "privacyPolicy": "Gizlilik politikası"
     },
     "settings": {
       "title": "Ayarlar",

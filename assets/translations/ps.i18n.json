@@ -383,12 +383,8 @@
       "betaUpdates": "بیټا تازه معلومات",
       "betaUpdatesMsg": "نوې نسخې د ټولو لپاره له خپرېدو مخکې ترلاسه کړئ",
       "openWorkingDir": "د کار ډایرکتورۍ پرانیستل",
-      "sourceCode": "سرچینه کوډ",
       "telegramChannel": "د Telegram چینل",
-      "termsAndConditions": "شرایط او مقررات",
-      "privacyPolicy": "د محرمیت تګلاره",
-      "reportProblem": "ستونزه راپور کړئ",
-      "reportProblemMsg": "لاګونه او د اپ حالت پرمختیایانو ته ولېږئ"
+      "privacyPolicy": "د محرمیت تګلاره"
     },
     "settings": {
       "title": "تنظیمات",

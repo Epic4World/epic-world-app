@@ -383,12 +383,8 @@
       "betaUpdates": "ဘီတာ အပ်ဒိတ်များ",
       "betaUpdatesMsg": "အားလုံးအတွက် မထုတ်ပြန်မီ ဗားရှင်းအသစ်များကို ရယူပါ",
       "openWorkingDir": "အလုပ်လုပ်ရာ ဖိုလ်ဒါကို ဖွင့်ရန်",
-      "sourceCode": "ရင်းမြစ်ကုဒ်",
       "telegramChannel": "Telegram ချန်နယ်",
-      "termsAndConditions": "စည်းမျဉ်းစည်းကမ်းများ",
-      "privacyPolicy": "ကိုယ်ရေးကိုယ်တာ မူဝါဒ",
-      "reportProblem": "ပြဿနာ တိုင်ကြားရန်",
-      "reportProblemMsg": "မှတ်တမ်းများနှင့် အက်ပ်အခြေအနေကို ဆော့ဖ်ဝဲရေးသူများထံ ပို့ပါ"
+      "privacyPolicy": "ကိုယ်ရေးကိုယ်တာ မူဝါဒ"
     },
     "settings": {
       "title": "ဆက်တင်များ",
