@@ -383,12 +383,8 @@
       "betaUpdates": "Բետա թարմացումներ",
       "betaUpdatesMsg": "Ստացեք նոր տարբերակները նախքան բոլորի համար թողարկելը",
       "openWorkingDir": "Բացել աշխատանքային պանակը",
-      "sourceCode": "Սկզբնական կոդ",
       "telegramChannel": "Telegram ալիք",
-      "termsAndConditions": "Օգտագործման պայմաններ",
-      "privacyPolicy": "Գաղտնիության քաղաքականություն",
-      "reportProblem": "Հաղորդել խնդրի մասին",
-      "reportProblemMsg": "Ուղարկեք մատյանները և հավելվածի վիճակը մշակողներին"
+      "privacyPolicy": "Գաղտնիության քաղաքականություն"
     },
     "settings": {
       "title": "Կարգավորումներ",

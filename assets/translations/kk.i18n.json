@@ -383,12 +383,8 @@
       "betaUpdates": "Бета жаңартулар",
       "betaUpdatesMsg": "Жаңа нұсқаларды барлығына шыққанға дейін алыңыз",
       "openWorkingDir": "Жұмыс қалтасын ашу",
-      "sourceCode": "Бастапқы код",
       "telegramChannel": "Telegram арнасы",
-      "termsAndConditions": "Пайдалану шарттары",
-      "privacyPolicy": "Құпиялылық саясаты",
-      "reportProblem": "Мәселе туралы хабарлау",
-      "reportProblemMsg": "Журналдарды және қолданба күйін әзірлеушілерге жіберіңіз"
+      "privacyPolicy": "Құпиялылық саясаты"
     },
     "settings": {
       "title": "Баптаулар",

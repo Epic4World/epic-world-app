@@ -383,12 +383,8 @@
       "betaUpdates": "بیٹا اپ ڈیٹس",
       "betaUpdatesMsg": "نئے ورژن سب کے لیے جاری ہونے سے پہلے حاصل کریں",
       "openWorkingDir": "ورکنگ ڈائریکٹری کھولیں",
-      "sourceCode": "سورس کوڈ",
       "telegramChannel": "Telegram چینل",
-      "termsAndConditions": "شرائط و ضوابط",
-      "privacyPolicy": "رازداری کی پالیسی",
-      "reportProblem": "مسئلے کی اطلاع دیں",
-      "reportProblemMsg": "لاگز اور ایپ کی حالت ڈیولپرز کو بھیجیں"
+      "privacyPolicy": "رازداری کی پالیسی"
     },
     "settings": {
       "title": "سیٹنگز",

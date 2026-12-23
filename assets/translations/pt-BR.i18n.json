@@ -425,12 +425,8 @@
       "betaUpdates": "Atualizações beta",
       "betaUpdatesMsg": "Receba as novas versões antes de serem lançadas para todos",
       "openWorkingDir": "Abrir diretório de trabalho",
-      "sourceCode": "Código-fonte",
       "telegramChannel": "Canal do Telegram",
-      "termsAndConditions": "Termos e condições",
-      "privacyPolicy": "Política de privacidade",
-      "reportProblem": "Relatar um problema",
-      "reportProblemMsg": "Envie os registros e o estado do app para os desenvolvedores"
+      "privacyPolicy": "Política de privacidade"
     },
     "settings": {
       "title": "Configurações",

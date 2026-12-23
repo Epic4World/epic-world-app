@@ -873,12 +873,8 @@
       "autoCheckUpdates": "Проверять обновления",
       "autoCheckUpdatesMsg": "Раз в день при запуске проверять новую версию. Новые версии часто обходят свежие блокировки",
       "openWorkingDir": "Открыть рабочую папку",
-      "sourceCode": "Исходный код",
       "telegramChannel": "Канал в Telegram",
-      "termsAndConditions": "Условия использования",
       "privacyPolicy": "Политика конфиденциальности",
-      "reportProblem": "Сообщить о проблеме",
-      "reportProblemMsg": "Отправить разработчикам логи и состояние приложения",
       "appCommit": "Сборка приложения",
       "coreVersion": "Ядро"
     },

@@ -383,12 +383,8 @@
       "betaUpdates": "Beta-Updates",
       "betaUpdatesMsg": "Erhalten Sie neue Versionen, bevor sie für alle veröffentlicht werden",
       "openWorkingDir": "Arbeitsverzeichnis öffnen",
-      "sourceCode": "Quellcode",
       "telegramChannel": "Telegram-Kanal",
-      "termsAndConditions": "Nutzungsbedingungen",
-      "privacyPolicy": "Datenschutzerklärung",
-      "reportProblem": "Problem melden",
-      "reportProblemMsg": "Senden Sie die Protokolle und den App-Status an die Entwickler"
+      "privacyPolicy": "Datenschutzerklärung"
     },
     "settings": {
       "title": "Einstellungen",

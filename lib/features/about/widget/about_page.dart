@@ -127,21 +127,8 @@ class AboutPage extends HookConsumerWidget {
             delegate: SliverChildListDelegate([
               ...conditionalTiles,
               if (conditionalTiles.isNotEmpty) const Divider(),
-              ListTile(
-                title: Text(t.pages.about.reportProblem),
-                subtitle: Text(t.pages.about.reportProblemMsg),
-                trailing: const Icon(Icons.feedback_outlined),
-                onTap: () async {
-                  await ref.read(dialogNotifierProvider.notifier).showReportProblem();
-                },
-              ),
-              ListTile(
-                title: Text(t.pages.about.sourceCode),
-                trailing: const Icon(Icons.open_in_new_rounded),
-                onTap: () async {
-                  await UriUtils.tryLaunch(Uri.parse(Constants.githubUrl));
-                },
-              ),
+              // EPIC World: the About page keeps one link, the Telegram channel. The source
+              // code, report, terms and privacy rows are gone.
               ListTile(
                 title: Text(t.pages.about.telegramChannel),
                 trailing: const Icon(Icons.open_in_new_rounded),
@@ -150,20 +137,6 @@ class AboutPage extends HookConsumerWidget {
                     Uri.parse(Constants.telegramChannelAppUrl),
                     Uri.parse(Constants.telegramChannelUrl),
                   );
-                },
-              ),
-              ListTile(
-                title: Text(t.pages.about.termsAndConditions),
-                trailing: const Icon(Icons.open_in_new_rounded),
-                onTap: () async {
-                  await UriUtils.tryLaunch(Uri.parse(Constants.termsAndConditionsUrl));
-                },
-              ),
-              ListTile(
-                title: Text(t.pages.about.privacyPolicy),
-                trailing: const Icon(Icons.open_in_new_rounded),
-                onTap: () async {
-                  await UriUtils.tryLaunch(Uri.parse(Constants.privacyPolicyUrl));
                 },
               ),
             ]),

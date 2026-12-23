@@ -383,12 +383,8 @@
       "betaUpdates": "Beta yangilanishlar",
       "betaUpdatesMsg": "Yangi versiyalarni hamma uchun chiqarilishidan oldin oling",
       "openWorkingDir": "Ishchi jildni ochish",
-      "sourceCode": "Manba kodi",
       "telegramChannel": "Telegram kanali",
-      "termsAndConditions": "Foydalanish shartlari",
-      "privacyPolicy": "Maxfiylik siyosati",
-      "reportProblem": "Muammo haqida xabar berish",
-      "reportProblemMsg": "Jurnallar va ilova holatini dasturchilarga yuboring"
+      "privacyPolicy": "Maxfiylik siyosati"
     },
     "settings": {
       "title": "Sozlamalar",

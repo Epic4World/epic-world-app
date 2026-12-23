@@ -441,12 +441,8 @@
       "betaUpdates": "تحديثات بيتا",
       "betaUpdatesMsg": "احصل على الإصدارات الجديدة قبل إطلاقها للجميع",
       "openWorkingDir": "فتح مجلد العمل",
-      "sourceCode": "الكود المصدري",
       "telegramChannel": "قناة Telegram",
-      "termsAndConditions": "الشروط والأحكام",
-      "privacyPolicy": "سياسة الخصوصية",
-      "reportProblem": "الإبلاغ عن مشكلة",
-      "reportProblemMsg": "أرسل السجلات وحالة التطبيق إلى المطورين"
+      "privacyPolicy": "سياسة الخصوصية"
     },
     "settings": {
       "title": "الإعدادات",

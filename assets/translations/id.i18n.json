@@ -423,12 +423,8 @@
       "betaUpdates": "Pembaruan beta",
       "betaUpdatesMsg": "Dapatkan versi baru sebelum dirilis untuk semua orang",
       "openWorkingDir": "Buka direktori kerja",
-      "sourceCode": "Kode sumber",
       "telegramChannel": "Saluran Telegram",
-      "termsAndConditions": "Syarat dan ketentuan",
-      "privacyPolicy": "Kebijakan privasi",
-      "reportProblem": "Laporkan masalah",
-      "reportProblemMsg": "Kirim log dan status aplikasi ke pengembang"
+      "privacyPolicy": "Kebijakan privasi"
     },
     "settings": {
       "title": "Pengaturan",

@@ -383,12 +383,8 @@
       "betaUpdates": "Beta yenilənmələri",
       "betaUpdatesMsg": "Yeni versiyaları hamı üçün buraxılmazdan əvvəl əldə edin",
       "openWorkingDir": "İş qovluğunu aç",
-      "sourceCode": "Mənbə kodu",
       "telegramChannel": "Telegram kanalı",
-      "termsAndConditions": "İstifadə şərtləri",
-      "privacyPolicy": "Məxfilik siyasəti",
-      "reportProblem": "Problem barədə məlumat ver",
-      "reportProblemMsg": "Jurnalları və tətbiqin vəziyyətini tərtibatçılara göndərin"
+      "privacyPolicy": "Məxfilik siyasəti"
     },
     "settings": {
       "title": "Parametrlər",

@@ -449,12 +449,8 @@
       "betaUpdates": "測試版更新",
       "betaUpdatesMsg": "在新版本向所有人發布之前搶先取得",
       "openWorkingDir": "開啟工作目錄",
-      "sourceCode": "原始碼",
       "telegramChannel": "Telegram 頻道",
-      "termsAndConditions": "條款與條件",
-      "privacyPolicy": "隱私權政策",
-      "reportProblem": "回報問題",
-      "reportProblemMsg": "將日誌和應用程式狀態傳送給開發者"
+      "privacyPolicy": "隱私權政策"
     },
     "settings": {
       "title": "設定",

@@ -383,12 +383,8 @@
       "betaUpdates": "Бэта-абнаўленні",
       "betaUpdatesMsg": "Атрымлівайце новыя версіі раней, чым яны выйдуць для ўсіх",
       "openWorkingDir": "Адкрыць працоўную папку",
-      "sourceCode": "Зыходны код",
       "telegramChannel": "Канал у Telegram",
-      "termsAndConditions": "Умовы выкарыстання",
-      "privacyPolicy": "Палітыка прыватнасці",
-      "reportProblem": "Паведаміць пра праблему",
-      "reportProblemMsg": "Адправіць журналы і стан праграмы распрацоўшчыкам"
+      "privacyPolicy": "Палітыка прыватнасці"
     },
     "settings": {
       "title": "Налады",
