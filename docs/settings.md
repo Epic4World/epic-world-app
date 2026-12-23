@@ -140,3 +140,14 @@ changes. With the switch on, the core (`psiphon_keep_server.go`) gives each Psip
 head start (hiddify-sing-box `server_affinity_grace_period`), unless the subscription set its own.
 The exit IP then stays while that server answers; when it does not, a reconnect is up to 10 s slower.
 Changing the Psiphon region drops the remembered server (the tunnel core's rule).
+
+## EPIC World changes (fork)
+
+- **Routing is a tab of its own.** Its branch keeps the name `routingOptions` and lives at
+  `/routing` with the same children (`rule`, `packageNames`, `appList`); Settings has no Routing
+  tile or auto-select entry, and the auto-select page stays in Settings. Old deep links
+  (`/settings/routing-options`) and shared rule links are sent to `/routing` by the router's
+  redirect.
+- **Font size.** `Preferences.epicFontScale` (`epic_font_scale`, 0.8–1.4, default 1.0) is read in
+  `app.dart` and multiplied onto the system's text scale on every screen (`FontSizeSection` in
+  Settings writes it).

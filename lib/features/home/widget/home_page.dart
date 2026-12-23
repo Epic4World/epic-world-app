@@ -1,5 +1,4 @@
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/features/home/widget/app_routing_shortcut.dart';
@@ -14,15 +13,16 @@ import 'package:material_ui/material_ui.dart';
 
 /// EPIC World: the home page of a beginner, laid out the way Happ is.
 ///
-/// One page that scrolls as a whole: the app's name and the settings button, the subscription's
-/// usage bar (how much of its traffic is used), the big connect button with the live ping of the
-/// server connected to under it, the three buttons of the server list (ping test, updating the
-/// subscription, speed test), the automatic choice and every server of the subscription with
-/// their flags and pings. The connect button belongs to the page and scrolls away with it; only
-/// adding a subscription stays at the bottom, always one tap away. Everything else (connections,
-/// logs, the leak test, quick settings) is out of sight here; its routes stay. On Windows the two
-/// connection modes, TUN and the system proxy, sit in a pill right under the ping badge, so the
-/// mode can be changed at any moment without opening quick settings.
+/// One page that scrolls as a whole: the app's name and the + button that adds a subscription,
+/// the subscription's usage bar (how much of its traffic is used), the big connect button with
+/// the live ping of the server connected to under it, the three buttons of the server list (ping
+/// test, updating the subscription, speed test), the automatic choice and every server of the
+/// subscription with their flags and pings. The connect button belongs to the page and scrolls
+/// away with it. At the bottom, on Android only, the VPN-apps shortcut stays one tap away.
+/// Everything else (connections, logs, the leak test, quick settings) is out of sight here; its
+/// routes stay. On Windows the two connection modes, TUN and the system proxy, sit in a pill
+/// right under the ping badge, so the mode can be changed at any moment without opening quick
+/// settings.
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
@@ -67,10 +67,11 @@ class HomePage extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
-                    child: _HomeBottomActions(),
-                  ),
+                  if (PlatformUtils.isAndroid)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
+                      child: _HomeBottomActions(),
+                    ),
                 ],
               ),
             ),
@@ -81,7 +82,9 @@ class HomePage extends ConsumerWidget {
   }
 }
 
-/// The logo, the app's name and the settings button, at the very top of the home page.
+/// The logo and the app's name, with the + button that adds a subscription at the very top of
+/// the home page. Settings is a destination of the navigation bar (the rail on a PC), so it
+/// needs no button here.
 class _HomeHeader extends ConsumerWidget {
   const _HomeHeader();
 
@@ -92,54 +95,26 @@ class _HomeHeader extends ConsumerWidget {
       children: [
         const Expanded(child: HomeTitle()),
         IconButton(
-          tooltip: t.pages.settings.title,
+          key: const ValueKey('epic_add_subscription_button'),
+          tooltip: t.pages.profiles.add,
           iconSize: 30,
-          onPressed: () => context.goNamed('settings'),
-          icon: const Icon(Icons.settings_rounded),
+          onPressed: () => ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(),
+          icon: const Icon(Icons.add_rounded),
         ),
       ],
     );
   }
 }
 
-/// What stays at the bottom of the page, always one tap away: adding a subscription, and on
-/// Android the shortcut to App-based routing's app list ([AppRoutingShortcutButton]) beside it.
+/// What stays at the bottom of the page, always one tap away, on Android only: the shortcut to
+/// App-based routing's app list ([AppRoutingShortcutButton]). Adding a subscription is the + in
+/// the header now, so nothing else sits down here.
 class _HomeBottomActions extends StatelessWidget {
   const _HomeBottomActions();
 
   @override
   Widget build(BuildContext context) {
-    if (!PlatformUtils.isAndroid) return const _AddProfileButton();
-    return const Row(
-      children: [
-        Expanded(child: _AddProfileButton()),
-        Gap(8),
-        AppRoutingShortcutButton(),
-      ],
-    );
-  }
-}
-
-/// Adding a subscription. Its word is kept small so the button itself stays compact and leaves
-/// the room to the servers.
-class _AddProfileButton extends ConsumerWidget {
-  const _AddProfileButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final t = ref.watch(translationsProvider).requireValue;
-    return FilledButton.tonalIcon(
-      key: const ValueKey('epic_add_subscription_button'),
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(48),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        textStyle: theme.textTheme.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
-      ),
-      onPressed: () => ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(),
-      icon: const Icon(Icons.add_circle_outline_rounded, size: 21),
-      label: Text(t.pages.profiles.add, textAlign: TextAlign.center),
-    );
+    return const AppRoutingShortcutButton();
   }
 }
 

@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// App-based routing is off until the user turns it on, and its app list only works while it is
 /// on (`Preferences.perAppProxyModeInUse` is null otherwise), so a tap while it is off opens
-/// Settings → Routing, where the switch sits at the top above the app list. Once it is on, the
+/// the Routing tab, where the switch sits at the top above the app list. Once it is on, the
 /// button goes straight to the app list.
 class AppRoutingShortcutButton extends ConsumerWidget {
   const AppRoutingShortcutButton({super.key});

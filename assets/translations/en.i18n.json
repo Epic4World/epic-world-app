@@ -953,6 +953,12 @@
         "uniqueHwid": "A different device ID for each provider",
         "uniqueHwidMsg": "Two providers cannot tell they see the same device. Turn off to send the device ID below as is."
       },
+      "fontSize": {
+        "title": "Font size",
+        "small": "Small",
+        "large": "Large",
+        "reset": "Default size"
+      },
       "autoSelect": {
         "title": "Auto select",
         "subtitle": "How a server is picked for you",

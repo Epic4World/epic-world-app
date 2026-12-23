@@ -546,14 +546,8 @@ class _PinnedOptions extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // the goal and the test interval are on their own page (#2522)
-        ListTile(
-          title: Text(t.pages.settings.autoSelect.title),
-          subtitle: Text(ref.watch(ConfigOptions.defaultProxy).present(t)),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => context.goNamed('autoSelect'),
-        ),
-        divider,
+        // EPIC World: no auto-select entry here; its own page stays under Settings (the list
+        // there keeps it), and this page holds the rules and the routing options alone.
         SwitchListTile.adaptive(
           title: Text(routing.resolveDestination),
           subtitle: Text(routing.resolveDestinationHint),
