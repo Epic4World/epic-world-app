@@ -17,6 +17,7 @@ import 'package:hiddify/features/proxy/widget/upload_speed.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 import 'package:hiddify/singbox/model/singbox_config_enum.dart';
+import 'package:hiddify/utils/text_utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,17 +44,19 @@ class ServerListPanel extends ConsumerWidget {
     final running = ref.watch(serviceRunningProvider);
     final overview = ref.watch(proxiesOverviewNotifierProvider);
     final notifier = ref.read(proxiesOverviewNotifierProvider.notifier);
+    final t = ref.watch(translationsProvider).requireValue;
+    final s = t.pages.home.serverList;
 
     if (profile == null) {
-      return const _PanelMessage(
+      return _PanelMessage(
         icon: Icons.playlist_add_rounded,
-        text: 'وقتی اشتراک اضافه کنی، لیست سرورها همین‌جا زیر دکمهٔ اتصال می‌آید.',
+        text: s.noProfile,
       );
     }
     if (!running) {
-      return const _PanelMessage(
+      return _PanelMessage(
         icon: Icons.power_settings_new_rounded,
-        text: 'برای دیدن لیست سرورها، اول دکمهٔ اتصال را بزن.',
+        text: s.notConnected,
       );
     }
     // the main group (all the subscription's servers), even if the proxies page last switched
@@ -63,15 +66,15 @@ class ServerListPanel extends ConsumerWidget {
     if (overview.hasError) {
       return _PanelMessage(
         icon: Icons.refresh_rounded,
-        title: 'لیست سرورها نیامد',
-        text: 'دوباره امتحان کن.',
-        actionLabel: 'تلاش دوباره',
+        title: s.loadFailedTitle,
+        text: s.loadFailed,
+        actionLabel: s.retry,
         onAction: () => ref.invalidate(proxiesOverviewNotifierProvider),
       );
     }
-    return const _PanelMessage(
+    return _PanelMessage(
       icon: Icons.hourglass_top_rounded,
-      text: 'در حال آماده کردن لیست سرورها…',
+      text: s.loading,
       loading: true,
     );
   }
@@ -123,8 +126,9 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
     final profile = ref.read(activeProfileProvider).value;
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (profile is! RemoteProfileEntity) {
+      final s = ref.read(translationsProvider).requireValue.pages.home.serverList;
       messenger?.showSnackBar(
-        SnackBar(content: const Text('این اشتراک قابل بروزرسانی نیست.'), duration: const Duration(seconds: 3)),
+        SnackBar(content: Text(s.notUpdatable), duration: const Duration(seconds: 3)),
       );
       return;
     }
@@ -196,25 +200,26 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
     }
   }
 
-  /// The speed button's word: "تست سرعت" while resting, "تست سرعت ۳ از ۲۴" while it walks the
-  /// list (Persian digits, as everywhere else on these screens).
-  String _speedLabel() {
-    if (!_speedBusy || _speedTotal <= 0) return 'تست سرعت';
-    final at = math.min(_speedDone + 1, _speedTotal);
-    return 'تست سرعت ${_faNumber(at)} از ${_faNumber(_speedTotal)}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final group = widget.group;
+    final t = ref.watch(translationsProvider).requireValue;
+    final s = t.pages.home.serverList;
+    final fa = t.$meta.locale.languageCode == 'fa';
     final usesBalance = ref.watch(ConfigOptions.defaultProxy).usesBalanceGroup;
     final autoTag = usesBalance ? balanceGroupTag : lowestGroupTag;
     final selected = group.selected;
     final autoSelected = selected == lowestGroupTag || selected == balanceGroupTag;
-    final autoTitle = usesBalance ? 'انتخاب خودکار' : 'سریع‌ترین (خودکار)';
-    final autoSubtitle = usesBalance ? 'طبق تنظیمات «انتخاب خودکار»' : 'خودش سریع‌ترین سرور را انتخاب می‌کند';
+    final autoTitle = usesBalance ? s.auto : s.fastestAuto;
+    final autoSubtitle = usesBalance ? s.autoBalanceHint : s.autoFastestHint;
+    final speedLabel = !_speedBusy || _speedTotal <= 0
+        ? s.speedTest
+        : s.speedTestCount(
+            done: localizeDigits('${math.min(_speedDone + 1, _speedTotal)}', persian: fa),
+            total: localizeDigits('$_speedTotal', persian: fa),
+          );
 
     final servers = _servers;
 
@@ -228,8 +233,8 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
               Expanded(
                 child: _ActionButton(
                   icon: Icons.network_ping_rounded,
-                  label: 'تست پینگ',
-                  hint: 'پینگ همهٔ سرورها را می‌گیرد',
+                  label: s.pingTest,
+                  hint: s.pingAllHint,
                   busy: _pingBusy,
                   onTap: _pingAll,
                 ),
@@ -238,8 +243,8 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
               Expanded(
                 child: _ActionButton(
                   icon: Icons.refresh_rounded,
-                  label: 'بروزرسانی اشتراک',
-                  hint: 'اشتراک را دوباره می‌گیرد و لیست سرورها و حجم را به‌روز می‌کند',
+                  label: s.update,
+                  hint: s.updateHint,
                   busy: _updateBusy,
                   onTap: _updateSubscription,
                 ),
@@ -248,8 +253,8 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
               Expanded(
                 child: _ActionButton(
                   icon: Icons.speed_rounded,
-                  label: _speedLabel(),
-                  hint: 'سرعت همهٔ سرورهای این اشتراک را تست می‌کند',
+                  label: speedLabel,
+                  hint: s.speedAllHint,
                   busy: _speedBusy,
                   onTap: _speedAll,
                 ),
@@ -269,7 +274,7 @@ class _LoadedServerListState extends ConsumerState<_LoadedServerList> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
             child: Text(
-              'سروری در این اشتراک نیست',
+              s.empty,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyLarge?.copyWith(fontSize: 17, color: scheme.onSurfaceVariant),
             ),
@@ -435,6 +440,8 @@ class _ServerRow extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final t = ref.watch(translationsProvider).requireValue;
+    final s = t.pages.home.serverList;
+    final sheet = t.pages.home.serverSheet;
     final fg = selected ? scheme.onPrimaryContainer : scheme.onSurface;
     final muted = selected ? scheme.onPrimaryContainer.withValues(alpha: .75) : scheme.onSurfaceVariant;
 
@@ -444,16 +451,41 @@ class _ServerRow extends ConsumerWidget {
     final failed = !resting && !valid && (delay >= ConnectionConst.maxDelay || delay < 0 || server.status == Status.FAILED);
 
     final name = server.displayName(t);
-    final speed = _speedSummary(server);
+    final fa = t.$meta.locale.languageCode == 'fa';
+
+    // the speeds a row shows under the server's name, once it has been speed-tested: the upload
+    // and the download (bytes a second; 0 untested, below zero failed). Empty before any test.
+    String speedSummary() {
+      final parts = <String>[];
+      final up = server.uploadSpeed.toInt();
+      final down = server.downloadSpeed.toInt();
+      if (server.uploadTesting || server.uploadQueued) {
+        parts.add(sheet.testingUpload);
+      } else if (up > 0) {
+        parts.add(sheet.uploadSpeed(speed: formatMbps(up)));
+      } else if (up < 0) {
+        parts.add(sheet.uploadFailed);
+      }
+      if (server.downloadTesting || server.downloadQueued) {
+        parts.add(sheet.testingDownload);
+      } else if (down > 0) {
+        parts.add(sheet.downloadSpeed(speed: formatMbps(down)));
+      } else if (down < 0) {
+        parts.add(sheet.downloadFailed);
+      }
+      return parts.join(' · ');
+    }
+
+    final speed = speedSummary();
 
     final semantic = StringBuffer(name);
     if (valid) {
-      semantic.write('، پینگ $delay میلی‌ثانیه');
+      semantic.write(s.semanticPing(delay: localizeDigits('$delay', persian: fa)));
     } else if (failed) {
-      semantic.write('، پینگ گرفته نشد');
+      semantic.write(s.semanticPingFailed);
     }
-    if (selected) semantic.write('، انتخاب فعلی');
-    semantic.write('. برای انتخاب بزن؛ برای تست پینگ و سرعت نگه دار.');
+    if (selected) semantic.write(s.semanticSelected);
+    semantic.write(s.semanticHint);
 
     final Widget ping;
     if (valid) {
@@ -546,35 +578,6 @@ class _ServerRow extends ConsumerWidget {
   }
 }
 
-/// [n] in Persian digits (۱۲۳…), for the counts on the buttons and rows.
-String _faNumber(int n) {
-  const digits = '۰۱۲۳۴۵۶۷۸۹';
-  return n.toString().replaceAllMapped(RegExp('[0-9]'), (m) => digits[int.parse(m[0]!)]);
-}
-
-/// The speeds a row shows under the server's name, once it has been speed-tested: the upload
-/// and the download (bytes a second; 0 untested, below zero failed). Empty before any test.
-String _speedSummary(OutboundInfo server) {
-  final parts = <String>[];
-  final up = server.uploadSpeed.toInt();
-  final down = server.downloadSpeed.toInt();
-  if (server.uploadTesting || server.uploadQueued) {
-    parts.add('تست آپلود…');
-  } else if (up > 0) {
-    parts.add('آپلود ${formatMbps(up)} Mbps');
-  } else if (up < 0) {
-    parts.add('آپلود ناموفق');
-  }
-  if (server.downloadTesting || server.downloadQueued) {
-    parts.add('تست دانلود…');
-  } else if (down > 0) {
-    parts.add('دانلود ${formatMbps(down)} Mbps');
-  } else if (down < 0) {
-    parts.add('دانلود ناموفق');
-  }
-  return parts.join(' · ');
-}
-
 /// The sheet of one server, opened by keeping a finger on its row: its name and flag, its ping
 /// and its speeds, and two big buttons that test this server only. Closing it is the handle or
 /// the cross; the home list stays as it was underneath.
@@ -585,11 +588,7 @@ Future<void> showServerActions(BuildContext context, String tag) {
     useSafeArea: true,
     showDragHandle: true,
     constraints: const BoxConstraints(maxWidth: 560),
-    builder: (sheetContext) => Directionality(
-      // Persian labels and phone numbers read right to left, whatever the phone's language
-      textDirection: TextDirection.rtl,
-      child: _ServerActionsSheet(tag: tag),
-    ),
+    builder: (sheetContext) => _ServerActionsSheet(tag: tag),
   );
 }
 
@@ -645,6 +644,7 @@ class _ServerActionsSheetState extends ConsumerState<_ServerActionsSheet> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final t = ref.watch(translationsProvider).requireValue;
+    final s = t.pages.home.serverSheet;
     final overview = ref.watch(proxiesOverviewNotifierProvider);
     final notifier = ref.read(proxiesOverviewNotifierProvider.notifier);
     final main = overview.hasValue ? notifier.mainGroup : null;
@@ -658,12 +658,12 @@ class _ServerActionsSheetState extends ConsumerState<_ServerActionsSheet> {
           Icon(Icons.search_off_rounded, size: 44, color: scheme.onSurfaceVariant),
           const Gap(12),
           Text(
-            'این سرور دیگر در لیست نیست.',
+            s.gone,
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           const Gap(16),
-          FilledButton.tonal(onPressed: () => Navigator.of(context).pop(), child: const Text('باشه')),
+          FilledButton.tonal(onPressed: () => Navigator.of(context).pop(), child: Text(t.common.ok)),
         ],
       );
     } else {
@@ -675,19 +675,19 @@ class _ServerActionsSheetState extends ConsumerState<_ServerActionsSheet> {
 
       final Widget pingValue;
       if (_pinging) {
-        pingValue = const _BusyLine(label: 'در حال گرفتن پینگ…');
+        pingValue = _BusyLine(label: s.gettingPing);
       } else if (valid) {
         pingValue = Text(
-          '$delay میلی‌ثانیه',
+          s.pingMs(delay: delay),
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: epicPingColor(context, delay)),
         );
       } else if (pingFailed) {
         pingValue = Text(
-          'پینگ گرفته نشد؛ دوباره امتحان کن',
+          s.pingFailed,
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: scheme.error),
         );
       } else {
-        pingValue = Text('هنوز تست نشده', style: TextStyle(fontSize: 16, color: scheme.onSurfaceVariant));
+        pingValue = Text(s.notTestedYet, style: TextStyle(fontSize: 16, color: scheme.onSurfaceVariant));
       }
 
       content = Column(
@@ -709,7 +709,7 @@ class _ServerActionsSheetState extends ConsumerState<_ServerActionsSheet> {
                 ),
               ),
               IconButton(
-                tooltip: 'بستن',
+                tooltip: t.common.close,
                 iconSize: 28,
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.close_rounded),
@@ -717,30 +717,38 @@ class _ServerActionsSheetState extends ConsumerState<_ServerActionsSheet> {
             ],
           ),
           const Gap(8),
-          _InfoCard(icon: Icons.network_ping_rounded, title: 'پینگ', child: pingValue),
+          _InfoCard(icon: Icons.network_ping_rounded, title: s.ping, child: pingValue),
           const Gap(10),
           _InfoCard(
             icon: Icons.speed_rounded,
-            title: 'سرعت',
+            title: s.speed,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _SpeedLine(
-                  label: 'دانلود',
+                  label: s.download,
                   speed: down,
                   testing: server.downloadTesting || server.downloadQueued,
                   waiting: _speeding,
+                  testingLabel: s.testing,
+                  failedLabel: s.failed,
+                  waitingLabel: s.waiting,
+                  notTestedLabel: s.notTested,
                 ),
                 const Gap(6),
                 _SpeedLine(
-                  label: 'آپلود',
+                  label: s.upload,
                   speed: up,
                   testing: server.uploadTesting || server.uploadQueued,
                   waiting: _speeding,
+                  testingLabel: s.testing,
+                  failedLabel: s.failed,
+                  waitingLabel: s.waiting,
+                  notTestedLabel: s.notTested,
                 ),
                 const Gap(6),
                 Text(
-                  'تست سرعت با حجم کم انجام می‌شود و عددی تقریبی است.',
+                  s.speedNote,
                   style: theme.textTheme.bodySmall?.copyWith(fontSize: 12.5, color: scheme.onSurfaceVariant),
                 ),
               ],
@@ -756,7 +764,7 @@ class _ServerActionsSheetState extends ConsumerState<_ServerActionsSheet> {
             icon: _pinging
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.6))
                 : const Icon(Icons.network_ping_rounded, size: 26),
-            label: Text(_pinging ? 'در حال گرفتن پینگ…' : 'تست پینگ این سرور'),
+            label: Text(_pinging ? s.gettingPing : s.testPing),
           ),
           const Gap(10),
           FilledButton.tonalIcon(
@@ -768,7 +776,7 @@ class _ServerActionsSheetState extends ConsumerState<_ServerActionsSheet> {
             icon: _speeding
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.6))
                 : const Icon(Icons.speed_rounded, size: 26),
-            label: Text(_speeding ? 'در حال تست سرعت…' : 'تست سرعت این سرور'),
+            label: Text(_speeding ? s.testingSpeed : s.testSpeed),
           ),
         ],
       );
@@ -855,30 +863,43 @@ class _BusyLine extends StatelessWidget {
 /// One direction of the sheet's speed card: "دانلود" or "آپلود" and its result.
 /// [speed] is bytes a second: 0 untested, below zero failed.
 class _SpeedLine extends StatelessWidget {
-  const _SpeedLine({required this.label, required this.speed, required this.testing, required this.waiting});
+  const _SpeedLine({
+    required this.label,
+    required this.speed,
+    required this.testing,
+    required this.waiting,
+    required this.testingLabel,
+    required this.failedLabel,
+    required this.waitingLabel,
+    required this.notTestedLabel,
+  });
 
   final String label;
   final int speed;
   final bool testing;
   final bool waiting;
+  final String testingLabel;
+  final String failedLabel;
+  final String waitingLabel;
+  final String notTestedLabel;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final Widget value;
     if (testing) {
-      value = const _BusyLine(label: 'در حال تست…');
+      value = _BusyLine(label: testingLabel);
     } else if (speed > 0) {
       value = Text(
         '${formatMbps(speed)} Mbps',
         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: uploadSpeedColor(context, speed)),
       );
     } else if (speed < 0) {
-      value = Text('ناموفق', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: scheme.error));
+      value = Text(failedLabel, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: scheme.error));
     } else if (waiting) {
-      value = Text('در انتظار…', style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant));
+      value = Text(waitingLabel, style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant));
     } else {
-      value = Text('تست نشده', style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant));
+      value = Text(notTestedLabel, style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant));
     }
     return Row(
       children: [
@@ -944,7 +965,7 @@ class _PanelMessage extends StatelessWidget {
                 minimumSize: const Size(160, 48),
                 textStyle: theme.textTheme.titleSmall?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
               ),
-              child: Text(actionLabel ?? 'باشه'),
+              child: Text(actionLabel ?? ''),
             ),
           ],
         ],

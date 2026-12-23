@@ -136,7 +136,7 @@ class EpicAddSheet extends HookConsumerWidget {
                   ),
                   const Gap(4),
                   Text(
-                    'لینک اشتراک (یا کانفیگ) را اینجا بچسبانید و دکمهٔ «افزودن» را بزنید.',
+                    t.pages.profiles.addSheet.addSheetHint,
                     style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
                   ),
                   const Gap(14),
@@ -149,10 +149,10 @@ class EpicAddSheet extends HookConsumerWidget {
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => addTyped(),
                     style: theme.textTheme.bodyLarge,
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-                      labelText: 'لینک اشتراک',
+                    decoration: InputDecoration(
+                      border: const OutlineInputBorder(),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                      labelText: t.pages.profiles.addSheet.addSheetLinkLabel,
                     ),
                   ),
                   const Gap(12),
@@ -165,7 +165,7 @@ class EpicAddSheet extends HookConsumerWidget {
                   ),
                   const Gap(20),
                   Text(
-                    'یا از این راه‌ها:',
+                    t.pages.profiles.addSheet.addSheetOtherWays,
                     style: theme.textTheme.titleSmall?.copyWith(color: scheme.onSurfaceVariant),
                   ),
                   const Gap(10),

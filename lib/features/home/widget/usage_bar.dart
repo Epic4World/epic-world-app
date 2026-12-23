@@ -1,6 +1,8 @@
 import 'package:gap/gap.dart';
+import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
+import 'package:hiddify/utils/text_utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +24,9 @@ class SubscriptionUsageBar extends ConsumerWidget {
     final info = profile is RemoteProfileEntity ? profile.subInfo : null;
     if (info == null) return const SizedBox.shrink();
 
+    final t = ref.watch(translationsProvider).requireValue;
+    final s = t.pages.home.usageBar;
+    final fa = t.$meta.locale.languageCode == 'fa';
     final used = info.consumption < 0 ? 0 : info.consumption;
     final total = info.total;
     final hasTotal = total > 0;
@@ -31,15 +36,19 @@ class SubscriptionUsageBar extends ConsumerWidget {
     final int remaining = hasTotal ? (total - used < 0 ? 0 : total - used) : 0;
     final Color barColor = fraction >= 0.9 ? scheme.error : scheme.primary;
 
+    var expired = false;
     String? expiryLabel;
     if (!info.hasNoExpiry) {
       final left = info.expire.difference(DateTime.now());
       if (left.isNegative || left == Duration.zero) {
-        expiryLabel = 'منقضی شده';
+        expiryLabel = s.expired;
+        expired = true;
       } else if (left.inDays < 1) {
-        expiryLabel = 'کمتر از ۱ روز باقیمانده';
+        expiryLabel = s.lessThanOneDay;
+      } else if (left.inDays == 1) {
+        expiryLabel = s.oneDay;
       } else {
-        expiryLabel = '${_faDigits(left.inDays.toString())} روز باقیمانده';
+        expiryLabel = s.daysLeft(days: localizeDigits('${left.inDays}', persian: fa));
       }
     }
 
@@ -75,11 +84,16 @@ class SubscriptionUsageBar extends ConsumerWidget {
                 Icon(Icons.data_usage_rounded, size: 20, color: scheme.primary),
                 const Gap(6),
                 Expanded(
-                  child: Text('حجم مصرف‌شده', maxLines: 1, overflow: TextOverflow.ellipsis, style: captionStyle),
+                  child: Text(s.used, maxLines: 1, overflow: TextOverflow.ellipsis, style: captionStyle),
                 ),
                 const Gap(8),
                 Text(
-                  hasTotal ? '${_formatBytes(used)} از ${_formatBytes(total)}' : _formatBytes(used),
+                  hasTotal
+                      ? s.usedOfTotal(
+                          used: _formatBytes(used, persian: fa),
+                          total: _formatBytes(total, persian: fa),
+                        )
+                      : _formatBytes(used, persian: fa),
                   maxLines: 1,
                   style: valueStyle,
                 ),
@@ -111,7 +125,7 @@ class SubscriptionUsageBar extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    hasTotal ? 'باقیمانده: ${_formatBytes(remaining)}' : 'بدون سقف حجمی',
+                    hasTotal ? s.remaining(amount: _formatBytes(remaining, persian: fa)) : s.noLimit,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: hintStyle,
@@ -119,7 +133,7 @@ class SubscriptionUsageBar extends ConsumerWidget {
                 ),
                 if (expiryLabel != null) ...[
                   const Gap(8),
-                  Text(expiryLabel, maxLines: 1, style: expiryLabel == 'منقضی شده' ? hintStyle?.copyWith(color: scheme.error) : hintStyle),
+                  Text(expiryLabel, maxLines: 1, style: expired ? hintStyle?.copyWith(color: scheme.error) : hintStyle),
                 ],
               ],
             ),
@@ -132,8 +146,8 @@ class SubscriptionUsageBar extends ConsumerWidget {
 
 const _units = ['B', 'KB', 'MB', 'GB', 'TB'];
 
-/// A size in bytes written the way people read it: "۲٫۳ GB", with Persian digits and separator.
-String _formatBytes(int bytes) {
+/// A size in bytes written the way people read it: "2.3 GB", or "۲٫۳ GB" with Persian digits.
+String _formatBytes(int bytes, {required bool persian}) {
   var value = (bytes < 0 ? 0 : bytes).toDouble();
   var unit = 0;
   while (value >= 1024 && unit < _units.length - 1) {
@@ -150,18 +164,6 @@ String _formatBytes(int bytes) {
   } else {
     text = value.toStringAsFixed(2);
   }
-  return '${_faDigits(text.replaceAll('.', '٫'))} ${_units[unit]}';
-}
-
-/// Latin digits of [input] in Persian digits (۰۱۲۳۴۵۶۷۸۹); everything else stays as it is.
-String _faDigits(String input) {
-  final out = StringBuffer();
-  for (final rune in input.runes) {
-    if (rune >= 0x30 && rune <= 0x39) {
-      out.writeCharCode(0x06F0 + (rune - 0x30));
-    } else {
-      out.writeCharCode(rune);
-    }
-  }
-  return out.toString();
+  final formatted = persian ? text.replaceAll('.', '٫') : text;
+  return '${localizeDigits(formatted, persian: persian)} ${_units[unit]}';
 }

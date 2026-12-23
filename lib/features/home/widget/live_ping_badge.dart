@@ -1,4 +1,5 @@
 import 'package:gap/gap.dart';
+import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
@@ -65,6 +66,8 @@ class _LivePingBadgeState extends ConsumerState<LivePingBadge> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final t = ref.watch(translationsProvider).requireValue;
+    final s = t.pages.home.livePing;
     // the same condition the connection button uses for "connected": the ping shows with it
     final connected = ref.watch(
       connectionNotifierProvider.select((s) => s.value is Connected || s.value is NoAvailableProxies),
@@ -85,7 +88,7 @@ class _LivePingBadgeState extends ConsumerState<LivePingBadge> {
         children: [
           SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: scheme.primary)),
           const Gap(8),
-          Text('دارم پینگ می‌گیرم…', style: bold?.copyWith(color: scheme.primary)),
+          Text(s.pinging, style: bold?.copyWith(color: scheme.primary)),
         ],
       );
     } else if (valid) {
@@ -94,7 +97,7 @@ class _LivePingBadgeState extends ConsumerState<LivePingBadge> {
         children: [
           Icon(Icons.wifi_rounded, size: 20, color: epicPingColor(context, delay)),
           const Gap(6),
-          Text('پینگ: ', style: bold),
+          Text(s.label, style: bold),
           Text(
             '$delay ms',
             textDirection: TextDirection.ltr,
@@ -110,7 +113,7 @@ class _LivePingBadgeState extends ConsumerState<LivePingBadge> {
         children: [
           Icon(Icons.wifi_off_rounded, size: 20, color: scheme.error),
           const Gap(6),
-          Text('پینگ نیامد؛ دوباره بزن', style: bold?.copyWith(color: scheme.error)),
+          Text(s.failed, style: bold?.copyWith(color: scheme.error)),
         ],
       );
     } else {
@@ -120,14 +123,12 @@ class _LivePingBadgeState extends ConsumerState<LivePingBadge> {
         children: [
           SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: scheme.primary)),
           const Gap(8),
-          Text('در حال گرفتن پینگ…', style: bold?.copyWith(color: scheme.primary)),
+          Text(s.waiting, style: bold?.copyWith(color: scheme.primary)),
         ],
       );
     }
 
-    final semantic = valid
-        ? 'پینگ سرور فعلی $delay میلی‌ثانیه. برای گرفتن پینگ تازه بزن.'
-        : 'پینگ سرور فعلی. برای گرفتن پینگ تازه بزن.';
+    final semantic = valid ? s.semanticWithDelay(delay: delay) : s.semanticNoPing;
 
     return Padding(
       padding: const EdgeInsets.only(top: 6),

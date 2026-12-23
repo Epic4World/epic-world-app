@@ -17,6 +17,21 @@ extension TextAlignX on BuildContext {
   }
 }
 
+/// Latin digits of [input] in Persian digits (۰۱۲۳۴۵۶۷۸۹) when [persian]; everything else stays
+/// as it is.
+String localizeDigits(String input, {required bool persian}) {
+  if (!persian) return input;
+  final out = StringBuffer();
+  for (final rune in input.runes) {
+    if (rune >= 0x30 && rune <= 0x39) {
+      out.writeCharCode(0x06F0 + (rune - 0x30));
+    } else {
+      out.writeCharCode(rune);
+    }
+  }
+  return out.toString();
+}
+
 extension StringX on String {
   TextDirection get textDirection {
     return intl.Bidi.detectRtlDirectionality(this) ? TextDirection.rtl : TextDirection.ltr;
