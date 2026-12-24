@@ -97,7 +97,7 @@ void main() {
     final stats = find.byType(SideBarStatsOverview);
     expect(stats, findsOne);
     expect(tester.getRect(stats).top, greaterThanOrEqualTo(buttonRect.bottom));
-    expect(find.text(t.common.showMore), findsOne);
+    expect(find.descendant(of: stats, matching: find.text(t.common.showMore)), findsWidgets);
   });
 
   testWidgets('a slim rail shows the channel as an icon button instead of the stats', (tester) async {
