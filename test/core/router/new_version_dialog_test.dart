@@ -40,6 +40,7 @@ void main() {
   for (final (locale, width) in [
     (AppLocale.en, 412.0),
     (AppLocale.fa, 412.0),
+    (AppLocale.ru, 412.0),
     (AppLocale.en, 360.0),
     (AppLocale.fa, 360.0),
   ]) {

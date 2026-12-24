@@ -8,7 +8,7 @@ import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 // (#2655, #2522).
 void main() {
   test('the core groups are named in the app language', () async {
-    final t = await AppLocale.en.build();
+    final t = await AppLocale.zhCn.build();
     expect(groupDisplayName(lowestGroupTag, t), t.pages.settings.autoSelect.lowest);
     expect(groupDisplayName(balanceGroupTag, t), t.pages.settings.autoSelect.balanceGroup);
     expect(groupDisplayName(lowestGroupTag, t), isNot(lowestGroupTag));
@@ -16,7 +16,7 @@ void main() {
   });
 
   test('a list row names a core group in the app language, a proxy by its own name', () async {
-    final t = await AppLocale.en.build();
+    final t = await AppLocale.zhCn.build();
     final lowest = OutboundInfo(tag: 'lowest', tagDisplay: 'lowest', isGroup: true, groupSelectedTagDisplay: 'srv');
     expect(lowest.displayName(t), t.pages.settings.autoSelect.lowest);
     expect(lowest.groupNowDisplay(t), 'srv');

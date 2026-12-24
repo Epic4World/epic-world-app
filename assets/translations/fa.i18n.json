@@ -792,9 +792,12 @@
       "autoCheckUpdates": "بررسی خودکار به‌روزرسانی",
       "autoCheckUpdatesMsg": "روزی یک بار هنگام باز شدن برنامه نسخهٔ جدید را بررسی می‌کند. نسخه‌های جدید اغلب از فیلترهای تازه عبور می‌کنند",
       "openWorkingDir": "باز کردن پوشه کاری",
+      "sourceCode": "کد منبع",
       "telegramChannel": "کانال تلگرام",
       "termsAndConditions": "شرایط و ضوابط",
       "privacyPolicy": "سیاست حفظ حریم خصوصی",
+      "reportProblem": "گزارش مشکل",
+      "reportProblemMsg": "لاگ‌ها و وضعیت برنامه را برای توسعه‌دهندگان بفرستید",
       "appCommit": "کامیت برنامه",
       "coreVersion": "هسته"
     },

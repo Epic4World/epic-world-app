@@ -61,6 +61,7 @@ void main() {
     expect(filternetRegion(Region.other), 'global');
     expect(filternetLang(AppLocale.fa), 'fa');
     expect(filternetLang(AppLocale.en), 'en');
+    expect(filternetLang(AppLocale.ru), 'en');
   });
 
   late StreamController<FilternetReportEvent> events;

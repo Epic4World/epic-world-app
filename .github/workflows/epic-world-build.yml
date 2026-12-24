@@ -1,5 +1,10 @@
 name: EPIC World build
 
+# Push to main: Windows from the fixed tree (build 20's layout plus the home-screen texts in
+# the translation files with every language kept, and the Telegram channel button under
+# Settings in the rail), version 6.2.1+60212. Android stays on build 27 (b52d9178): its APKs
+# are taken unchanged from epic-world-20261224-29 and published in the new release, after
+# which epic-world-20261224-29 is removed.
 on:
   push:
     branches: [main]
@@ -29,7 +34,9 @@ jobs:
     name: android-apk
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.targets != 'windows' }}
+    # Android stays on build 27 (b52d9178): the APKs are attached unchanged from
+    # epic-world-20261224-29 in `release`.
+    if: ${{ false }}
     permissions:
       contents: write
     steps:
@@ -234,9 +241,10 @@ jobs:
           python - <<'PY2'
           import os, re
           run = int(os.environ["GITHUB_RUN_NUMBER"])
-          # the same rule as the Android job: a given number wins over 60200 + run
-          chosen = os.environ.get("BUILD_NUMBER", "").strip()
-          code = int(chosen) if chosen else 60200 + run
+          # This release carries 60212 (the number of build 27) for Windows and Android alike:
+          # the Windows packages are 6.2.1+60212, as build 27's report. A given number still wins.
+          chosen = os.environ.get("BUILD_NUMBER", "").strip() or "60212"
+          code = int(chosen)
           path = "pubspec.yaml"
           s = open(path, encoding="utf-8").read()
           new, n = re.subn(r"(?m)^version:\s*(\d+\.\d+\.\d+)\+\d+\s*$", rf"version: \1+{code}", s, count=1)
@@ -282,10 +290,9 @@ jobs:
           if-no-files-found: warn
 
 
-  # One release page for both platforms: the two build jobs only upload their packages as
-  # artifacts, and this job, after them, publishes everything in a single release with both
-  # the Android APKs and the Windows packages side by side. Whichever job succeeded is
-  # released (a targets=android or targets=windows run releases that platform alone).
+  # One release page: Windows from this tree plus the Android APKs that build 27 already
+  # published in epic-world-20261224-29, unchanged (checked against their sha256). After the
+  # new release holds all six files, epic-world-20261224-29 is removed.
   release:
     name: shared-release
     runs-on: ubuntu-latest
@@ -294,14 +301,6 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download the Android APKs
-        if: ${{ needs.android.result == 'success' }}
-        continue-on-error: true
-        uses: actions/download-artifact@v7
-        with:
-          name: epic-world-android
-          path: out
-
       - name: Download the Windows packages
         if: ${{ needs.windows.result == 'success' }}
         continue-on-error: true
@@ -310,29 +309,63 @@ jobs:
           name: epic-world-windows
           path: out
 
-      - name: Publish one shared EPIC World release
+      - name: Take the Android APKs of build 27 from their release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          mkdir -p out
+          gh release download epic-world-20261224-29 --repo "$GITHUB_REPOSITORY" --pattern 'EPIC-World-Android-*.apk' --dir out
+          ls -la out
+
+      - name: Publish the new Windows build with the unchanged Android APKs and replace build 29
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for f in \
+            EPIC-World-Windows-Setup-x64.exe \
+            EPIC-World-Windows-Portable-x64.zip \
+            EPIC-World-Android-universal.apk \
+            EPIC-World-Android-arm64.apk \
+            EPIC-World-Android-arm7.apk \
+            EPIC-World-Android-x86_64.apk; do
+            if [ ! -s "out/$f" ]; then echo "::error::missing out/$f"; exit 1; fi
+          done
+          # The Android APKs must be the very files build 27 published in epic-world-20261224-29.
+          cat > android.sha256 <<'SHA'
+          b8559b1219524714c8cfea156231b8d804b6ba1ce46a0190b27e43235189e6a0  out/EPIC-World-Android-arm64.apk
+          a19529fa474f4455fc5c1cb9dce6885de2835a11ec8e3c3ca13bcad8fc1dc1d5  out/EPIC-World-Android-arm7.apk
+          58380eaadf0957fe5b337f7985439d995a5b7fc9f92e5212da5509e9a1fda197  out/EPIC-World-Android-universal.apk
+          5bd9b9a6f5ea3d58367f99f4ada51d44dd0eb7481f634803c10ac5d9dfe877a8  out/EPIC-World-Android-x86_64.apk
+          SHA
+          sha256sum -c android.sha256
           shopt -s nullglob
           files=(out/*)
-          if [ ${#files[@]} -eq 0 ]; then echo "::error::nothing was built, no release"; exit 1; fi
-          ls -la out
+          echo "Release files (${#files[@]}):"
+          sha256sum "${files[@]}"
           tag="epic-world-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
           cat > notes.md <<'MD'
-          **اندروید** — همهٔ فایل‌ها با کلید ثابت EPIC World امضا شده‌اند و روی نسخهٔ نصب‌شدهٔ همین کلید به‌صورت آپدیت نصب می‌شوند:
+          **ویندوز** — متن‌های صفحهٔ اصلی از فایل‌های ترجمه می‌آیند (انگلیسی و فارسی؛ همهٔ زبان‌ها سر جای‌شان‌اند) و دکمهٔ «کانال تلگرام» زیر تنظیمات در نوار کناری هست؛ با شمارهٔ `6.2.1+60212`. بدون امضای Authenticode (ویندوز ممکن است هشدار SmartScreen بدهد):
+
+          - `EPIC-World-Windows-Setup-x64.exe` — نصب‌کننده
+          - `EPIC-World-Windows-Portable-x64.zip` — نسخهٔ پرتابل
+
+          **اندروید** — بدون تغییر: همان APKهای بیلد ۲۷ (`6.2.1+60212`، کامیت `b52d9178`) با همان کلید ثابت EPIC World و همان هش‌ها؛ روی نسخهٔ نصب‌شده به‌صورت آپدیت می‌نشینند:
 
           - `EPIC-World-Android-universal.apk` — هر سه معماری (arm64، arm7، x86_64) در یک فایل
           - `EPIC-World-Android-arm64.apk`، `EPIC-World-Android-arm7.apk`، `EPIC-World-Android-x86_64.apk` — نسخهٔ سبک‌تر برای هر معماری
 
-          **ویندوز** — بدون امضای Authenticode (ویندوز ممکن است هشدار SmartScreen بدهد):
-
-          - `EPIC-World-Windows-Setup-x64.exe` — نصب‌کننده
-          - `EPIC-World-Windows-Portable-x64.zip` — نسخهٔ پرتابل
+          این ریلیز جای `epic-world-20261224-29` را گرفته است.
           MD
           gh release create "$tag" "${files[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --title "EPIC World $tag" \
-            --notes-file notes.md
+            --notes-file notes.md \
+            --latest
           echo "Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
+          count=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')
+          echo "$tag assets: $count"
+          if [ "$count" -ne 6 ]; then echo "::error::$tag has $count assets, expected 6; old release kept"; exit 1; fi
+          gh release delete epic-world-20261224-29 --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          echo "Replaced epic-world-20261224-29" >> "$GITHUB_STEP_SUMMARY"
