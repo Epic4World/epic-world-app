@@ -40,6 +40,12 @@ class IntroPage extends HookConsumerWidget with PresLogger {
   /// Persian keeps Afghanistan when that is already the region.
   static Region? regionForLocale(AppLocale locale, Region current) => switch (locale) {
     AppLocale.fa => current == Region.af ? Region.af : Region.ir,
+    AppLocale.ps => Region.af,
+    AppLocale.zhCn => Region.cn,
+    AppLocale.ru => Region.ru,
+    AppLocale.id => Region.id,
+    AppLocale.tr => Region.tr,
+    AppLocale.ptBr => Region.br,
     _ => null,
   };
 
@@ -291,16 +297,16 @@ class IntroPage extends HookConsumerWidget with PresLogger {
     switch (country.toUpperCase()) {
       case "IR":
         return RegionLocale(Region.ir, AppLocale.fa);
+      case "CN":
+        return RegionLocale(Region.cn, AppLocale.zhCn);
+      case "RU":
+        return RegionLocale(Region.ru, AppLocale.ru);
       case "AF":
         return RegionLocale(Region.af, AppLocale.fa);
-      case "CN":
-        return RegionLocale(Region.cn, AppLocale.en);
-      case "RU":
-        return RegionLocale(Region.ru, AppLocale.en);
       case "BR":
-        return RegionLocale(Region.br, AppLocale.en);
+        return RegionLocale(Region.br, AppLocale.ptBr);
       case "TR":
-        return RegionLocale(Region.tr, AppLocale.en);
+        return RegionLocale(Region.tr, AppLocale.tr);
       default:
         return RegionLocale(Region.other, AppLocale.en);
     }

@@ -11,7 +11,7 @@ void main() {
   // a locale other than English loads its strings lazily: build them outside the fake clock of a test
   final built = <AppLocale, Translations>{};
   setUpAll(() async {
-    for (final locale in [AppLocale.fa, AppLocale.en]) {
+    for (final locale in [AppLocale.fa, AppLocale.ru, AppLocale.en]) {
       built[locale] = await locale.build();
     }
   });
@@ -41,7 +41,7 @@ void main() {
     return t;
   }
 
-  for (final locale in [AppLocale.fa, AppLocale.en]) {
+  for (final locale in [AppLocale.fa, AppLocale.ru, AppLocale.en]) {
     for (final width in [500.0, 600.0, 800.0]) {
       testWidgets('${locale.languageCode} at $width: every mode label is one line', (tester) async {
         final t = await show(tester, locale, width);

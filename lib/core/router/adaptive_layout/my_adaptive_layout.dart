@@ -26,7 +26,6 @@ class MyAdaptiveLayout extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider).requireValue;
-    final isDesktop = Breakpoint(context).isDesktop();
     // focus switch management
     final primaryFocusHash = useState<int?>(null);
     final navScopeNode = useFocusScopeNode();
@@ -102,25 +101,28 @@ class MyAdaptiveLayout extends HookConsumerWidget {
                       FocusScope(
                         node: navScopeNode,
                         child: NavigationRail(
-                          extended: isDesktop,
+                          extended: Breakpoint(context).isDesktop(),
                           destinations: _navRailDests(_actions(t, showProfilesAction, isMobileBreakpoint)),
                           selectedIndex: navigationShell.currentIndex,
                           onDestinationSelected: (index) => _onTap(context, index),
-                          // EPIC World: the Telegram channel right under Settings, on every page;
-                          // the stats stay at the bottom of the wide rail.
-                          trailing: isDesktop
-                              ? Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [
-                                      const SizedBox(height: 8),
-                                      const TelegramChannelButton(extended: true),
-                                      const Spacer(),
-                                      const Align(
-                                        alignment: Alignment.bottomCenter,
-                                        child: SizedBox(width: 220, child: SideBarStatsOverview()),
+                          // EPIC World: the Telegram channel sits right under Settings; the stats
+                          // keep the foot of the wide rail. A rail too slim for labels (a tablet,
+                          // or a desktop window narrowed that far) shows the channel as an icon.
+                          trailing: Breakpoint(context).isDesktop()
+                              ? const Expanded(
+                                  child: Align(
+                                    alignment: Alignment.bottomCenter,
+                                    child: SizedBox(
+                                      width: 220,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          TelegramChannelButton(extended: true),
+                                          SideBarStatsOverview(),
+                                        ],
                                       ),
-                                    ],
+                                    ),
                                   ),
                                 )
                               : const Padding(
