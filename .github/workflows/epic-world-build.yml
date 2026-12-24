@@ -1,13 +1,14 @@
 name: EPIC World build
 
+# Release-only branch fix/windows-back-to-build-23.
+# Windows is built from the build 23 commit (a2887d43...) because build 23 was the last Windows
+# build that started without the blank window; Android stays on build 27 (b52d9178) and its APKs
+# are taken from epic-world-20261223-27. The branch is not merged: main stays on build 27.
 on:
   push:
-    branches: [main]
+    branches: [fix/windows-back-to-build-23]
     paths:
       - '.github/workflows/epic-world-build.yml'
-      - 'tools/**'
-      - 'lib/**'
-      - 'pubspec.yaml'
   workflow_dispatch:
     inputs:
       targets:
@@ -29,7 +30,8 @@ jobs:
     name: android-apk
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.targets != 'windows' }}
+    # Android stays on build 27: the APKs are attached from epic-world-20261223-27 in `release`.
+    if: ${{ false }}
     permissions:
       contents: write
     steps:
@@ -211,7 +213,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Build 23 source: this branch sits on main (build 27), so the Windows job checks out the
+      # last Windows build that started normally and builds that tree, not main's.
       - uses: actions/checkout@v7
+        with:
+          ref: a2887d4331a5861dd3e4d8718ed42c86f61a4280
 
       - name: Apply the EPIC World rebrand
         shell: pwsh
@@ -234,9 +240,10 @@ jobs:
           python - <<'PY2'
           import os, re
           run = int(os.environ["GITHUB_RUN_NUMBER"])
-          # the same rule as the Android job: a given number wins over 60200 + run
-          chosen = os.environ.get("BUILD_NUMBER", "").strip()
-          code = int(chosen) if chosen else 60200 + run
+          # This release branch always carries 60212 (the number of build 27): the Windows and
+          # Android packages of the release are 6.2.1+60212, as in build 27's report.
+          chosen = os.environ.get("BUILD_NUMBER", "").strip() or "60212"
+          code = int(chosen)
           path = "pubspec.yaml"
           s = open(path, encoding="utf-8").read()
           new, n = re.subn(r"(?m)^version:\s*(\d+\.\d+\.\d+)\+\d+\s*$", rf"version: \1+{code}", s, count=1)
@@ -282,10 +289,8 @@ jobs:
           if-no-files-found: warn
 
 
-  # One release page for both platforms: the two build jobs only upload their packages as
-  # artifacts, and this job, after them, publishes everything in a single release with both
-  # the Android APKs and the Windows packages side by side. Whichever job succeeded is
-  # released (a targets=android or targets=windows run releases that platform alone).
+  # One release page: Windows from the build 23 code plus the Android APKs that build 27 already
+  # published. After the new release holds all six files, epic-world-20261223-27 is removed.
   release:
     name: shared-release
     runs-on: ubuntu-latest
@@ -294,14 +299,6 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download the Android APKs
-        if: ${{ needs.android.result == 'success' }}
-        continue-on-error: true
-        uses: actions/download-artifact@v7
-        with:
-          name: epic-world-android
-          path: out
-
       - name: Download the Windows packages
         if: ${{ needs.windows.result == 'success' }}
         continue-on-error: true
@@ -310,29 +307,55 @@ jobs:
           name: epic-world-windows
           path: out
 
-      - name: Publish one shared EPIC World release
+      - name: Take the Android APKs of build 27 from their release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          mkdir -p out
+          gh release download epic-world-20261223-27 --repo "$GITHUB_REPOSITORY" --pattern 'EPIC-World-Android-*.apk' --dir out
+          ls -la out
+
+      - name: Publish the Windows build-23 + Android build-27 release and replace build 27
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for f in \
+            EPIC-World-Windows-Setup-x64.exe \
+            EPIC-World-Windows-Portable-x64.zip \
+            EPIC-World-Android-universal.apk \
+            EPIC-World-Android-arm64.apk \
+            EPIC-World-Android-arm7.apk \
+            EPIC-World-Android-x86_64.apk; do
+            if [ ! -s "out/$f" ]; then echo "::error::missing out/$f"; exit 1; fi
+          done
           shopt -s nullglob
           files=(out/*)
-          if [ ${#files[@]} -eq 0 ]; then echo "::error::nothing was built, no release"; exit 1; fi
-          ls -la out
+          echo "Release files (${#files[@]}):"
+          sha256sum "${files[@]}"
           tag="epic-world-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
           cat > notes.md <<'MD'
-          **اندروید** — همهٔ فایل‌ها با کلید ثابت EPIC World امضا شده‌اند و روی نسخهٔ نصب‌شدهٔ همین کلید به‌صورت آپدیت نصب می‌شوند:
+          **ویندوز** — به کد آخرین ویندوز سالم (بیلد ۲۳، کامیت `a2887d43`) برگشته و با همان شمارهٔ `6.2.1+60212` ساخته شده. بدون امضای Authenticode (ویندوز ممکن است هشدار SmartScreen بدهد):
+
+          - `EPIC-World-Windows-Setup-x64.exe` — نصب‌کننده
+          - `EPIC-World-Windows-Portable-x64.zip` — نسخهٔ پرتابل
+
+          **اندروید** — همان بیلد ۲۷ قبلی (`6.2.1+60212`، کامیت `b52d9178`)؛ همهٔ APKها با کلید ثابت EPIC World امضا شده‌اند و روی نسخهٔ نصب‌شده به‌صورت آپدیت می‌نشینند:
 
           - `EPIC-World-Android-universal.apk` — هر سه معماری (arm64، arm7، x86_64) در یک فایل
           - `EPIC-World-Android-arm64.apk`، `EPIC-World-Android-arm7.apk`، `EPIC-World-Android-x86_64.apk` — نسخهٔ سبک‌تر برای هر معماری
 
-          **ویندوز** — بدون امضای Authenticode (ویندوز ممکن است هشدار SmartScreen بدهد):
-
-          - `EPIC-World-Windows-Setup-x64.exe` — نصب‌کننده
-          - `EPIC-World-Windows-Portable-x64.zip` — نسخهٔ پرتابل
+          این ریلیز جای `epic-world-20261223-27` را گرفته است.
           MD
           gh release create "$tag" "${files[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --title "EPIC World $tag" \
-            --notes-file notes.md
+            --notes-file notes.md \
+            --latest
           echo "Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
+          count=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')
+          echo "$tag assets: $count"
+          if [ "$count" -ne 6 ]; then echo "::error::$tag has $count assets, expected 6; old release kept"; exit 1; fi
+          gh release delete epic-world-20261223-27 --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          echo "Replaced epic-world-20261223-27" >> "$GITHUB_STEP_SUMMARY"
