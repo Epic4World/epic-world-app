@@ -65,15 +65,22 @@ class AppUpdateNotifier extends _$AppUpdateNotifier with AppLogger {
             try {
               final latestVersion = Version.parse(remote.version);
               final currentVersion = Version.parse(appInfo.version);
-              if (latestVersion > currentVersion) {
-                if (remote.version == _ignoreReleasePref.read()) {
-                  loggy.debug("ignored release [${remote.version}]");
+              // EPIC World builds share the version (6.2.1) and differ by their build number
+              // (6.2.1+60344 over 6.2.1+60212): the same version with a higher build is newer too
+              final latestBuild = int.tryParse(remote.buildNumber) ?? 0;
+              final currentBuild = int.tryParse(appInfo.buildNumber) ?? 0;
+              final isNewer = latestVersion > currentVersion ||
+                  (latestVersion == currentVersion && latestBuild > currentBuild);
+              if (isNewer) {
+                // one build ignored, not every later build of the same version
+                if (remote.releaseTag == _ignoreReleasePref.read() || remote.version == _ignoreReleasePref.read()) {
+                  loggy.debug("ignored release [${remote.releaseTag}]");
                   return state = AppUpdateStateIgnored(remote);
                 }
                 loggy.debug("new version available: $remote");
                 return state = AppUpdateState.available(remote);
               }
-              loggy.info("already using latest version[$currentVersion], remote: [${remote.version}]");
+              loggy.info("already using latest version[$currentVersion+$currentBuild], remote: [${remote.version}+$latestBuild]");
               return state = const AppUpdateState.notAvailable();
             } catch (error, stackTrace) {
               loggy.warning("error parsing versions", error, stackTrace);
@@ -105,8 +112,9 @@ class AppUpdateNotifier extends _$AppUpdateNotifier with AppLogger {
   }
 
   Future<void> ignoreRelease(RemoteVersionEntity version) async {
-    loggy.debug("ignoring release [${version.version}]");
-    await _ignoreReleasePref.write(version.version);
+    // the release tag, with its build number: ignoring 6.2.1+60344 must not hide 6.2.1+60350
+    loggy.debug("ignoring release [${version.releaseTag}]");
+    await _ignoreReleasePref.write(version.releaseTag);
     state = AppUpdateStateIgnored(version);
   }
 }
