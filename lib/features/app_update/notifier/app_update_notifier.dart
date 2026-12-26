@@ -11,7 +11,6 @@ import 'package:hiddify/features/app_update/notifier/app_update_state.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:upgrader/upgrader.dart';
-import 'package:version/version.dart';
 
 part 'app_update_notifier.g.dart';
 
@@ -63,15 +62,9 @@ class AppUpdateNotifier extends _$AppUpdateNotifier with AppLogger {
           },
           (remote) {
             try {
-              final latestVersion = Version.parse(remote.version);
-              final currentVersion = Version.parse(appInfo.version);
               // EPIC World builds share the version (6.2.1) and differ by their build number
               // (6.2.1+60344 over 6.2.1+60212): the same version with a higher build is newer too
-              final latestBuild = int.tryParse(remote.buildNumber) ?? 0;
-              final currentBuild = int.tryParse(appInfo.buildNumber) ?? 0;
-              final order = latestVersion.compareTo(currentVersion);
-              final isNewer = order > 0 || (order == 0 && latestBuild > currentBuild);
-              if (isNewer) {
+              if (remote.isNewerThan(appInfo.version, appInfo.buildNumber)) {
                 // one build ignored, not every later build of the same version
                 if (remote.releaseTag == _ignoreReleasePref.read() || remote.version == _ignoreReleasePref.read()) {
                   loggy.debug("ignored release [${remote.releaseTag}]");
@@ -80,8 +73,10 @@ class AppUpdateNotifier extends _$AppUpdateNotifier with AppLogger {
                 loggy.debug("new version available: $remote");
                 return state = AppUpdateState.available(remote);
               }
-              loggy.info("already using latest version[$currentVersion+$currentBuild], remote: [${remote.version}+$latestBuild]");
-              return state = const AppUpdateState.notAvailable();
+              loggy.info(
+                "already using latest version[${appInfo.version}+${appInfo.buildNumber}], remote: [${remote.version}+${remote.buildNumber}]",
+              );
+              return state = AppUpdateState.notAvailable(remote);
             } catch (error, stackTrace) {
               loggy.warning("error parsing versions", error, stackTrace);
               return state = AppUpdateState.error(AppUpdateFailure.unexpected(error, stackTrace));

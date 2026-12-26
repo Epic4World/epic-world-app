@@ -35,8 +35,11 @@ class AboutPage extends HookConsumerWidget {
               .showNewVersion(currentVersion: appInfo.presentVersion, newVersion: versionInfo, canIgnore: false);
         case AppUpdateStateError(:final error):
           return ref.read(inAppNotificationControllerProvider).showErrorToast(t.presentShortError(error));
-        case AppUpdateStateNotAvailable():
-          return ref.read(inAppNotificationControllerProvider).showSuccessToast(t.pages.about.notAvailableMsg);
+        case AppUpdateStateNotAvailable(:final versionInfo):
+          // the release the check found, so the answer says which version it compared this copy with
+          return ref
+              .read(inAppNotificationControllerProvider)
+              .showSuccessToast("${t.pages.about.notAvailableMsg} (${versionInfo.presentVersion})");
         default:
           break;
       }

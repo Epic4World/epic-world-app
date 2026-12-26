@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:hiddify/core/model/environment.dart';
+import 'package:version/version.dart';
 
 part 'remote_version_entity.freezed.dart';
 
@@ -29,6 +30,17 @@ abstract class RemoteVersionEntity with _$RemoteVersionEntity {
 
   /// The asset named [name], if the release has it.
   ReleaseAsset? asset(String name) => assets.where((e) => e.name == name).firstOrNull;
+
+  /// Whether this release is newer than a copy at [currentVersion] + [currentBuild]: a higher
+  /// version, or the same version with a higher build number.
+  ///
+  /// EPIC World builds all carry one version (`6.2.1`) and differ by the build number of their
+  /// tag (`v6.2.1+60344` over `v6.2.1+60212`): the same version with a higher build is newer too.
+  bool isNewerThan(String currentVersion, String currentBuild) {
+    final order = Version.parse(version).compareTo(Version.parse(currentVersion));
+    if (order != 0) return order > 0;
+    return (int.tryParse(buildNumber) ?? 0) > (int.tryParse(currentBuild) ?? 0);
+  }
 }
 
 /// A file of a release: an installer or a package.

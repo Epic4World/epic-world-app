@@ -174,4 +174,57 @@ void main() {
     expect(Release.isMsix(r'C:\Program Files\WindowsApps\Hiddify_5.4.0.0_x64__abc\hiddify.exe'), isTrue);
     expect(Release.isMsix(r'C:\Program Files\Hiddify\Hiddify.exe'), isFalse);
   });
+
+  group('an EPIC World build of one version', () {
+    RemoteVersionEntity at(String tag, {List<String> assets = const []}) =>
+        GithubReleaseParser.parse(_release(tag, assets: assets))!;
+
+    test('carries its build number in the tag and is no pre-release', () {
+      final release = at('v6.2.1+60231');
+      expect(release.version, '6.2.1');
+      expect(release.buildNumber, '60231');
+      expect(release.releaseTag, 'v6.2.1+60231');
+      expect(release.preRelease, isFalse);
+      expect(release.presentVersion, '6.2.1+60231');
+      // a release on GitHub that is none of draft, pre-release or a suffix is offered to everyone
+      expect(GithubReleaseParser.parse(_release('v6.2.1+60231'))!.preRelease, isFalse);
+      expect(GithubReleaseParser.parse(_release('v6.2.1+60231', prerelease: true))!.preRelease, isTrue);
+      expect(GithubReleaseParser.parse(_release('v6.2.1+60231', draft: true)), isNull);
+    });
+
+    test('is newer than an older build of the same version, older than a newer one', () {
+      expect(at('v6.2.1+60232').isNewerThan('6.2.1', '60231'), isTrue);
+      expect(at('v6.2.1+60231').isNewerThan('6.2.1', '60231'), isFalse);
+      expect(at('v6.2.1+60230').isNewerThan('6.2.1', '60231'), isFalse);
+      // a higher version wins over any build number, and so does a lower one lose
+      expect(at('v6.2.2').isNewerThan('6.2.1', '60999'), isTrue);
+      expect(at('v6.2.0+99999').isNewerThan('6.2.1', '60231'), isFalse);
+      // a plain version carries no build number and is older than any build of itself
+      expect(at('v6.2.1').isNewerThan('6.2.1', '60231'), isFalse);
+      expect(at('v6.2.1+60232').isNewerThan('6.2.1', ''), isTrue);
+    });
+
+    test('finds the EPIC World files, and the Hiddify names of an older release', () {
+      final release = at(
+        'v6.2.1+60232',
+        assets: [
+          'EPIC-World-Android-arm64.apk',
+          'EPIC-World-Android-arm7.apk',
+          'EPIC-World-Android-x86_64.apk',
+          'EPIC-World-Android-universal.apk',
+          'EPIC-World-Windows-Setup-x64.exe',
+          'EPIC-World-Windows-Portable-x64.zip',
+        ],
+      );
+      expect(InstallKind.androidApk.assetIn(release, abis: ['arm64-v8a'])?.name, 'EPIC-World-Android-arm64.apk');
+      expect(InstallKind.androidApk.assetIn(release, abis: ['armeabi-v7a'])?.name, 'EPIC-World-Android-arm7.apk');
+      expect(InstallKind.androidApk.assetIn(release, abis: ['x86_64'])?.name, 'EPIC-World-Android-x86_64.apk');
+      expect(InstallKind.androidApk.assetIn(release, abis: ['riscv64'])?.name, 'EPIC-World-Android-universal.apk');
+      expect(InstallKind.windowsSetup.assetIn(release)?.name, 'EPIC-World-Windows-Setup-x64.exe');
+
+      final old = at('v6.2.1+10', assets: ['Hiddify-Android-arm64.apk', 'Hiddify-Windows-Setup-x64.exe']);
+      expect(InstallKind.androidApk.assetIn(old, abis: ['arm64-v8a'])?.name, 'Hiddify-Android-arm64.apk');
+      expect(InstallKind.windowsSetup.assetIn(old)?.name, 'Hiddify-Windows-Setup-x64.exe');
+    });
+  });
 }

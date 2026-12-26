@@ -12,5 +12,6 @@ sealed class AppUpdateState with _$AppUpdateState {
   const factory AppUpdateState.error(AppUpdateFailure error) = AppUpdateStateError;
   const factory AppUpdateState.available(RemoteVersionEntity versionInfo) = AppUpdateStateAvailable;
   const factory AppUpdateState.ignored(RemoteVersionEntity versionInfo) = AppUpdateStateIgnored;
-  const factory AppUpdateState.notAvailable() = AppUpdateStateNotAvailable;
+  /// The check ran and [versionInfo], the newest release GitHub lists, is not newer than this copy.
+  const factory AppUpdateState.notAvailable(RemoteVersionEntity versionInfo) = AppUpdateStateNotAvailable;
 }

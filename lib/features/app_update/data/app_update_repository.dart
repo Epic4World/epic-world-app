@@ -9,7 +9,6 @@ import 'package:hiddify/features/app_update/model/app_update_failure.dart';
 import 'package:hiddify/features/app_update/model/remote_version_entity.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 import 'package:hiddify/utils/utils.dart';
-import 'package:version/version.dart';
 
 abstract interface class AppUpdateRepository {
   TaskEither<AppUpdateFailure, RemoteVersionEntity> getLatestVersion({
@@ -53,21 +52,8 @@ class AppUpdateRepositoryImpl with ExceptionHandler, InfraLogger implements AppU
       if (releases.isEmpty) return left(const AppUpdateFailure.unexpected());
       // the newest by version, not by the order GitHub lists them in; builds of the same version
       // (6.2.1+60344 over 6.2.1+60212) are ordered by their build number
-      final latest = releases.reduce((a, b) => _isNewer(b, a) ? b : a);
+      final latest = releases.reduce((a, b) => b.isNewerThan(a.version, a.buildNumber) ? b : a);
       return right(latest);
     }, AppUpdateFailure.unexpected);
   }
-
-  static Version _version(RemoteVersionEntity release) => Version.parse(release.version);
-
-  /// Whether [b] is a newer release than [a]: a higher version, or the same version with a higher
-  /// build number (the `+60344` of the tag).
-  static bool _isNewer(RemoteVersionEntity b, RemoteVersionEntity a) {
-    final order = _version(b).compareTo(_version(a));
-    if (order != 0) return order > 0;
-    return buildNumberOf(b) > buildNumberOf(a);
-  }
-
-  /// The `+N` of a release tag as a number; 0 when it has none.
-  static int buildNumberOf(RemoteVersionEntity release) => int.tryParse(release.buildNumber) ?? 0;
 }
