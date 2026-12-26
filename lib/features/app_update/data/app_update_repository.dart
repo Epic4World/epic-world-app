@@ -63,8 +63,8 @@ class AppUpdateRepositoryImpl with ExceptionHandler, InfraLogger implements AppU
   /// Whether [b] is a newer release than [a]: a higher version, or the same version with a higher
   /// build number (the `+60344` of the tag).
   static bool _isNewer(RemoteVersionEntity b, RemoteVersionEntity a) {
-    final vb = _version(b), va = _version(a);
-    if (vb != va) return vb > va;
+    final order = _version(b).compareTo(_version(a));
+    if (order != 0) return order > 0;
     return buildNumberOf(b) > buildNumberOf(a);
   }
 
