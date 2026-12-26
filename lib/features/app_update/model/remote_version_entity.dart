@@ -21,7 +21,11 @@ abstract class RemoteVersionEntity with _$RemoteVersionEntity {
     String? changelog,
   }) = _RemoteVersionEntity;
 
-  String get presentVersion => flavor == Environment.prod ? version : "$version ${flavor.name}";
+  /// "6.2.1+60344": the version and, when the tag carries it, the build number.
+  String get presentVersion {
+    final v = buildNumber.isEmpty ? version : "$version+$buildNumber";
+    return flavor == Environment.prod ? v : "$v ${flavor.name}";
+  }
 
   /// The asset named [name], if the release has it.
   ReleaseAsset? asset(String name) => assets.where((e) => e.name == name).firstOrNull;

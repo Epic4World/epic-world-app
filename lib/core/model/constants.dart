@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 abstract class Constants {
   static const appName = "Hiddify";
-  static const githubUrl = "https://github.com/hiddify/hiddify-next";
+  static const githubUrl = "https://github.com/Epic4World/epic-world-app";
   static const licenseUrl = "https://github.com/hiddify/hiddify-app/blob/main/LICENSE.md";
-  static const githubReleasesApiUrl = "https://api.github.com/repos/hiddify/hiddify-app/releases";
-  static const githubLatestReleaseUrl = "https://github.com/hiddify/hiddify-app/releases/latest";
+  // EPIC World's own releases: the Update button and the daily check read the releases of this
+  // repository (the tags name the version and the build number, v6.2.1+60344).
+  static const githubReleasesApiUrl = "https://api.github.com/repos/Epic4World/epic-world-app/releases";
+  static const githubLatestReleaseUrl = "https://github.com/Epic4World/epic-world-app/releases/latest";
   static const telegramChannelUrl = "https://t.me/EpicWorldVPN";
   static const telegramChannelHandle = "@EpicWorldVPN";
 

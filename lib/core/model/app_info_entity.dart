@@ -19,7 +19,11 @@ abstract class AppInfoEntity with _$AppInfoEntity {
 
   String get userAgent => "HiddifyNext/$version ($operatingSystem) like ClashMeta v2ray sing-box";
 
-  String get presentVersion => environment == Environment.prod ? version : "$version ${environment.name}";
+  /// "6.2.1+60344": the version and build number of this copy, as the update dialog and About show it.
+  String get presentVersion {
+    final v = buildNumber.isEmpty ? version : "$version+$buildNumber";
+    return environment == Environment.prod ? v : "$v ${environment.name}";
+  }
 
   /// formats app info for sharing
   String format() =>
