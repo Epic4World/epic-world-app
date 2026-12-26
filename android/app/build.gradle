@@ -93,6 +93,14 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // EPIC World: the ABIs this build packs. Empty = the three the app supports (arm64 for
+    // phones, arm7 for older phones, x86_64 for emulators). The workflow's second Android build
+    // sets EPIC_APK_ABIS=arm64-v8a,armeabi-v7a: its universal APK carries only the two ABIs of
+    // phones and stays around 140 MB instead of about 210 MB. x86_64 still gets its own split APK
+    // from the full build.
+    def epicAbis = (System.getenv('EPIC_APK_ABIS') ?: '').split(',').collect { it.trim() }.findAll { it }
+    if (epicAbis.isEmpty()) epicAbis = ["x86_64", "armeabi-v7a", "arm64-v8a"]
+
     splits {
         abi {
             // An app bundle is split by Google Play itself; with ABI splits on, AGP 9's optimized
@@ -101,7 +109,7 @@ android {
             enable !gradle.startParameter.taskNames.any { it.toLowerCase().contains("bundle") }
             reset()
             //noinspection ChromeOsAbiSupport
-            include "x86_64", "armeabi-v7a", "arm64-v8a"
+            include(*epicAbis)
 
             universalApk true
         }
@@ -114,6 +122,13 @@ android {
                 keyPassword keystoreProperties['keyPassword']
                 storeFile file(keystoreProperties['storeFile'])
                 storePassword keystoreProperties['storePassword']
+                // EPIC World: sign with every scheme Android reads: v1 (JAR), v2 and v3. Left to
+                // itself Gradle turned v3 off, so EPIC World's APKs carried only v2 and a fresh
+                // install on Android 17 was turned down with "App not installed" (an update of an
+                // already installed copy still went through).
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
             }
         }
     }
@@ -127,7 +142,7 @@ android {
             }
             ndk {
                 //noinspection ChromeOsAbiSupport
-                abiFilters "x86_64", "armeabi-v7a", "arm64-v8a"
+                abiFilters.addAll(epicAbis)
                 // EPIC World: the APKs carry no native debug symbols. FULL kept the Go core's
                 // whole symbol table inside every lib*.so, which made each APK (and the
                 // universal one, all three ABIs together) tens of megabytes bigger.

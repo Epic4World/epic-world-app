@@ -292,6 +292,19 @@ android-apk-release:
 	  --build-dart-define=sentry_dsn=$(SENTRY_DSN) --build-dart-define=commit=$(APP_COMMIT) --build-dart-define=commit_date=$(APP_COMMIT_DATE)
 	ls -R build/app/outputs
 
+# EPIC World: the same APKs built for the two ABIs of phones only (arm64-v8a, armeabi-v7a), so the
+# universal APK (app-release.apk) holds just those two: about 140 MB instead of about 210 MB.
+# x86_64 (emulators, Chromebooks) keeps its own split APK from android-apk-release.
+android-apk-phones-release:
+	EPIC_APK_ABIS=arm64-v8a,armeabi-v7a fastforge package \
+	  --platform android \
+	  --targets apk \
+	  --skip-clean \
+	  --build-target=$(TARGET) \
+	  --build-target-platform=android-arm,android-arm64 \
+	  --build-dart-define=sentry_dsn=$(SENTRY_DSN) --build-dart-define=commit=$(APP_COMMIT) --build-dart-define=commit_date=$(APP_COMMIT_DATE)
+	ls -R build/app/outputs
+
 android-aab-release:
 	fastforge package \
 	  --platform android \

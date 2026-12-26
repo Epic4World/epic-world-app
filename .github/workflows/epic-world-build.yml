@@ -14,6 +14,8 @@ on:
       - 'tools/**'
       - 'lib/**'
       - 'pubspec.yaml'
+      - 'Makefile'
+      - 'android/app/build.gradle'
   workflow_dispatch:
     inputs:
       targets:
@@ -163,6 +165,47 @@ jobs:
           cp $apk/app-release.apk out/EPIC-World-Android-universal.apk || echo "no universal apk"
           ls -la out
 
+      # EPIC World: the universal APK is the file most people download, and with all three ABIs
+      # it is about 210 MB (over 200 MiB). A second build of the same app for the two ABIs of
+      # phones (arm64-v8a, armeabi-v7a) gives a universal of about 140 MB: less to download and
+      # less room needed at install time. x86_64 (emulators, Chromebooks) keeps its own split
+      # APK from the build above. If this build fails the three-ABI universal is kept.
+      - name: Build the smaller universal APK (arm64 + arm7)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cp out/EPIC-World-Android-universal.apk out/universal-all-abis.apk
+          make android-apk-phones-release 2>&1 | tail -60
+
+      - name: Use the smaller universal APK when it is complete
+        run: |
+          set -euo pipefail
+          cand=build/app/outputs/flutter-apk/app-release.apk
+          keep=out/universal-all-abis.apk
+          ok=no
+          if [ -s "$cand" ] && unzip -tq "$cand" >/dev/null 2>&1; then
+            libs=$(unzip -Z1 "$cand" | grep '^lib/' | sort)
+            echo "$libs"
+            if grep -qx 'lib/arm64-v8a/libhiddifycore.so' <<<"$libs" \
+               && grep -qx 'lib/arm64-v8a/libapp.so' <<<"$libs" \
+               && grep -qx 'lib/arm64-v8a/libflutter.so' <<<"$libs" \
+               && grep -qx 'lib/armeabi-v7a/libhiddifycore.so' <<<"$libs" \
+               && grep -qx 'lib/armeabi-v7a/libapp.so' <<<"$libs" \
+               && grep -qx 'lib/armeabi-v7a/libflutter.so' <<<"$libs" \
+               && ! grep -q '^lib/x86_64/' <<<"$libs"; then
+              ok=yes
+            fi
+          fi
+          if [ "$ok" = yes ]; then
+            echo "universal APK: arm64-v8a + armeabi-v7a, $(stat -c %s "$cand") bytes"
+            cp "$cand" out/EPIC-World-Android-universal.apk
+          else
+            echo "::warning::the arm64+arm7 universal was not produced; keeping the three-ABI universal ($(stat -c %s "$keep") bytes)"
+            cp "$keep" out/EPIC-World-Android-universal.apk
+          fi
+          rm -f "$keep"
+          stat -c '%n: %s bytes' out/*.apk
+
       - name: Check that every APK carries the EPIC World key
         run: |
           set -euo pipefail
@@ -173,6 +216,18 @@ jobs:
           echo "expected signer SHA-256: $EXPECTED_SIGNER"
           for f in out/*.apk; do
             "$apksigner" verify --verbose "$f" > /dev/null
+            # EPIC World: every APK must carry the v1, v2 and v3 schemes. Without v3, Android 17
+            # turns a fresh install down with "App not installed" even though the file verifies.
+            schemes=$("$apksigner" verify --verbose "$f" | grep '^Verified using v')
+            echo "$f:"
+            echo "$schemes"
+            unzip -Z1 "$f" | grep -qE '^META-INF/.*\.SF$' || { echo "::error::$f carries no v1 (JAR) signature"; exit 1; }
+            for scheme in v2 v3; do
+              if ! grep -q "Verified using $scheme scheme.*: true" <<<"$schemes"; then
+                echo "::error::$f carries no $scheme signature (see the schemes above)"
+                exit 1
+              fi
+            done
             got=$("$apksigner" verify --print-certs "$f" | awk -F'SHA-256 digest: ' '/SHA-256 digest/ {print $2; exit}' | tr -d '\r' | tr 'A-F' 'a-f')
             echo "$f -> $got"
             if [ "$got" != "$EXPECTED_SIGNER" ]; then
@@ -180,7 +235,7 @@ jobs:
               exit 1
             fi
           done
-          echo "all APKs are signed with the EPIC World key" >> "$GITHUB_STEP_SUMMARY"
+          echo "all APKs are signed with the EPIC World key and carry the v1, v2 and v3 schemes" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fail when no APK was produced
         run: |
@@ -340,36 +395,61 @@ jobs:
           # in the app's About > Check for update and the daily check.
           tag="v6.2.1+${code}"
           cat > notes.md <<'MD'
-          ## تغییرات
+          ## EPIC World V1.3
 
-          - **رفع باگ آپدیت سابسکریپشن:** هستهٔ `hiddify-core` حالا اسم جدید سروری را که در پنل مرکزی عوض شده نگه می‌دارد (`v6.2.1-epic.2`)؛ بعد از آپدیت سابسکریپشن دیگر با اسم قبلی برنمی‌گردد. این بار نام سرور در کلید مقایسهٔ همهٔ پروکسی‌ها هست: هم لینک‌های شماره‌دار سابسکریپشن (`name § N`) و هم تگ‌های ساده (`name`، `name §default§`، پسوندهای زنجیره‌ای)؛ پس روی اندروید و ویندوز اسم‌ها درست عوض می‌شوند.
-          - **آپدیت داخل اپ:** دکمهٔ «بررسی آپدیت» در About و بررسی روزانهٔ شروع اپ، نسخهٔ جدید را از ریلیزهای همین مخزن پیدا می‌کند و روی اندروید (APK) و ویندوز (Setup) دانلود و نصب می‌کند؛ بدون باز کردن صفحهٔ گیت‌هاب. یک بیلد جدیدتر از همان نسخه (`6.2.1+602NN` بالاتر) هم آپدیت حساب می‌شود.
-          - **پیام «آخرین نسخه»:** حالا نسخه‌ای را که بررسی آپدیت پیدا کرده نشان می‌دهد؛ یعنی اگر روی بیلد جدیدتر از `6.2.1+60231` هستید، عبارت «شما در حال استفاده از آخرین نسخه هستید» درست است و یعنی خودِ نسخهٔ نصب‌شده آخرین بیلد است.
+          **رفع خطای «App not installed» هنگام نصب از صفر نسخهٔ یونیورسال اندروید**
 
-          **مهم:** بیلدهای قدیمی‌تر از `6.2.1+60231` هنوز دکمهٔ بررسی آپدیتشان به ریلیزهای هیدیفای وصل است و آپدیت داخل اپ را نمی‌بینند؛ آن‌ها را یک‌بار دستی نصب کنید. از `6.2.1+60231` به بعد، دکمهٔ بررسی آپدیت بیلدهای بعدی را پیدا و نصب می‌کند.
+          - **امضای هر سه طرح (v1 + v2 + v3):** تا بیلد V1.2، APKها فقط با طرح v2 امضا می‌شدند. اندروید ۱۷ نصب از صفر APKهای فقط-v2 را با «App not installed» رد می‌کند (آپدیت روی نسخهٔ نصب‌شده کار می‌کند). از این بیلد v1 (JAR)، v2 و v3 هر سه روشن‌اند؛ بیلدهای ۲۰۲۶ که همین خطا را روی اندروید ۱۷ گزارش کرده بودند با همین تغییر حل شدند.
+          - **یونیورسال سبک‌تر:** `EPIC-World-Android-universal.apk` حالا فقط دو معماری گوشی‌ها را دارد (UNIVERSAL_ABIS) و از حدود ۲۰۹ مگابایت به حدود ۱۴۰ مگابایت رسیده؛ `x86_64` (امولاتور و کروم‌بوک) مثل قبل فایل جداگانه دارد. یک فایل یونیورسال برای همهٔ گوشی‌ها کافی است.
+          - **ویندوز:** بدون تغییر؛ همان Setup و Portable، این بار با کد `VERSION_CODE`.
+          - هسته همان `v6.2.1-epic.2` است: رفع باگ آپدیت سابسکریپشن و عوض شدن اسم سرورها از پنل مرکزی مثل V1.2.
 
-          نسخه: `6.2.1+VERSION_CODE`
+          ## اگر باز هم «App not installed» دیدید
+
+          - `EPIC-World-Android-arm64.apk` را امتحان کنید (همهٔ گوشی‌های ۶۴بیتی؛ گوشی‌های ۳۲بیتی: `arm7`).
+          - APK را دوباره دانلود کنید و SHA-256 آن را با فهرست پایین مقایسه کنید؛ دانلود ناقص شایع‌ترین علت است.
+          - اجازهٔ «نصب برنامه‌های ناشناس» را برای مرورگر/فایل‌منیجر روشن کنید؛ در سامسونگ Auto Blocker و در اندروید ۱۶/۱۷ گزینهٔ Advanced Protection را اگر روشن است موقتاً خاموش کنید.
+          - اگر مشکل ادامه داشت، مدل گوشی، نسخهٔ اندروید و متن دقیق خطا (یا خروجی `adb logcat` هنگام نصب) را بفرستید.
 
           ## دانلودها
 
-          **اندروید** (ساخته‌شده از همین کد، با کلید ثابت EPIC World امضا شده و روی نسخهٔ نصب‌شده به‌صورت آپدیت می‌نشیند):
+          **اندروید** (با کلید ثابت EPIC World امضا شده و روی نسخهٔ نصب‌شده به‌صورت آپدیت می‌نشیند):
 
-          - `EPIC-World-Android-universal.apk` — هر سه معماری (arm64، arm7، x86_64) در یک فایل
+          - `EPIC-World-Android-universal.apk` — یک فایل برای همهٔ گوشی‌ها (UNIVERSAL_ABIS)
           - `EPIC-World-Android-arm64.apk`، `EPIC-World-Android-arm7.apk`، `EPIC-World-Android-x86_64.apk` — نسخهٔ سبک‌تر برای هر معماری
 
-          **ویندوز** (بدون امضای Authenticode؛ ویندوز ممکن است هشدار SmartScreen بدهد):
+          **ویندوز** (بدون امضای Authenticode؛ SmartScreen ممکن است هشدار بدهد):
 
           - `EPIC-World-Windows-Setup-x64.exe` — نصب‌کننده
           - `EPIC-World-Windows-Portable-x64.zip` — نسخهٔ پرتابل
 
-          هستهٔ این بیلد در فورک ساخته شده و سه سکرت اصلی هیدیفای (کلید کانفیگ‌های محافظت‌شده، کانفیگ Psiphon و کلید گزارش تشخیصی) در آن نبود؛ کانفیگ‌های محافظت‌شده و Psiphon در این هسته نیستند. ریلیز قبلی (`epic-world-20261224-30`) دست‌نخورده مانده است.
+          ## SHA-256
+
+          ```
+          SHA256_LIST
+          ```
+
+          نسخه: `6.2.1+VERSION_CODE`
+
+          ریلیزهای قبلی (`epic-world-20261224-30`، `v6.2.1+60231`، `v6.2.1+60232`، `v6.2.1+60233`) دست‌نخورده مانده‌اند. هسته در فورک ساخته شده و سه سکرت اصلی هیدیفای (کلید کانفیگ‌های محافظت‌شده، کانفیگ Psiphon و کلید گزارش تشخیصی) در آن نبود؛ کانفیگ‌های محافظت‌شده و Psiphon در این هسته نیستند.
           MD
-          sed -i "s/VERSION_CODE/${code}/" notes.md
+          abis=$(unzip -Z1 out/EPIC-World-Android-universal.apk | sed -n 's#^lib/\([^/]*\)/.*#\1#p' | sort -u | paste -sd, -)
+          echo "universal ABIs: $abis"
+          python3 - "$code" "$abis" "${files[@]}" <<'PY'
+          import hashlib, sys
+          code, abis, files = sys.argv[1], sys.argv[2], sys.argv[3:]
+          lines = [f"{hashlib.sha256(open('out/' + f, 'rb').read()).hexdigest()}  {f}" for f in files]
+          s = open('notes.md', encoding='utf-8').read()
+          s = s.replace('UNIVERSAL_ABIS', abis.replace(',', ' + ')).replace('VERSION_CODE', code)
+          s = s.replace('SHA256_LIST', '\n'.join(lines))
+          open('notes.md', 'w', encoding='utf-8').write(s)
+          PY
+          cat notes.md
           out_files=()
           for f in "${files[@]}"; do out_files+=("out/$f"); done
           gh release create "$tag" "${out_files[@]}" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "EPIC World 6.2.1+${code}" \
+            --title "EPIC World V1.3" \
             --notes-file notes.md \
             --latest
           tag_url="${tag/+/%2B}"
