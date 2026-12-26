@@ -172,6 +172,21 @@ abstract class Preferences {
 
   static final startedByUser = PreferencesNotifier.create<bool, bool>("started_by_user", false);
 
+  /// EPIC World: before connecting, refresh the active subscription first when it is older than
+  /// [refreshSubscriptionOnConnectAfter] hours; off skips the refresh. On by default.
+  static final refreshSubscriptionOnConnect = PreferencesNotifier.create<bool, bool>(
+    "epic_refresh_subscription_on_connect",
+    true,
+  );
+
+  /// EPIC World: hours since the active subscription's last successful update after which
+  /// connecting refreshes it first. 6 by default; 0 refreshes on every connect (for testing).
+  static final refreshSubscriptionOnConnectAfter = PreferencesNotifier.create<int, int>(
+    "epic_refresh_subscription_on_connect_after_hours",
+    6,
+    validator: (value) => value >= 0 && value <= 168,
+  );
+
   static final storeReviewedByUser = PreferencesNotifier.create<bool, bool>("store_reviewed_by_user", false);
 
   /// When this install first ran past the intro, so the Telegram channel is offered only after a while of use.

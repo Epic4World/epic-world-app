@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:advanced_in_app_review/advanced_in_app_review.dart';
+import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:hiddify/core/haptic/haptic_service.dart';
 import 'package:hiddify/core/localization/translations.dart';
@@ -16,6 +17,7 @@ import 'package:hiddify/features/profile/data/profile_path_resolver.dart';
 import 'package:hiddify/features/profile/data/profile_repository.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
+import 'package:hiddify/features/profile/notifier/profile_notifier.dart';
 import 'package:hiddify/features/stats/notifier/stats_notifier.dart';
 import 'package:hiddify/features/window/notifier/window_notifier.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
@@ -204,13 +206,13 @@ class ConnectionNotifier extends _$ConnectionNotifier with AppLogger {
     final haptic = ref.read(hapticServiceProvider.notifier);
     if (state case AsyncError()) {
       await haptic.lightImpact();
-      await _connect();
+      await _connect(refreshSubscription: true);
     } else if (state case AsyncData(:final value)) {
       switch (value) {
         case Disconnected():
           await haptic.lightImpact();
           await ref.read(Preferences.startedByUser.notifier).update(true);
-          await _connect();
+          await _connect(refreshSubscription: true);
         // the core cancels a start or a hot reload that a stop comes after, so a stop is always
         // allowed, however early
         case Connected() || Waiting() || NoAvailableProxies() || Connecting() || HotReloading():
@@ -260,7 +262,13 @@ class ConnectionNotifier extends _$ConnectionNotifier with AppLogger {
   /// Returns the failure when this call's connect failed, null otherwise. With [reportFailure]
   /// off, a failure shows no dialog and keeps the user's intent to connect, so a retry can follow.
   /// [showWindowOnFailure] brings the window to the front before the error dialog.
-  Future<ConnectionFailure?> _connect({bool reportFailure = true, bool showWindowOnFailure = false}) async {
+  /// [refreshSubscription] is for a connect the user tapped: EPIC World refreshes a stale active
+  /// subscription first (see [_refreshSubscriptionBeforeConnect]).
+  Future<ConnectionFailure?> _connect({
+    bool reportFailure = true,
+    bool showWindowOnFailure = false,
+    bool refreshSubscription = false,
+  }) async {
     // UI can show Disconnected while a native start is still blocked on the macOS
     // serial queue. Stacking another start made that worse; cancel once, then retry.
     if (_singleStart.isRunning && (state.value is Disconnected || _singleStart.isStale)) {
@@ -275,7 +283,12 @@ class ConnectionNotifier extends _$ConnectionNotifier with AppLogger {
     final epoch = _connectEpoch;
     ConnectionFailure? failure;
     final ignored = await _singleStart.run(() async {
-      failure = await _connectThrottled(epoch, reportFailure: reportFailure, showWindowOnFailure: showWindowOnFailure);
+      failure = await _connectThrottled(
+        epoch,
+        reportFailure: reportFailure,
+        showWindowOnFailure: showWindowOnFailure,
+        refreshSubscription: refreshSubscription,
+      );
       return false;
     }, onIgnored: true);
     if (ignored) {
@@ -288,13 +301,19 @@ class ConnectionNotifier extends _$ConnectionNotifier with AppLogger {
     int epoch, {
     required bool reportFailure,
     bool showWindowOnFailure = false,
+    bool refreshSubscription = false,
   }) async {
-    final activeProfile = await ref.read(activeProfileProvider.future);
-    if (activeProfile == null) {
+    final initialProfile = await ref.read(activeProfileProvider.future);
+    if (initialProfile == null) {
       loggy.info("no active profile, not connecting");
       return null;
     }
     if (epoch != _connectEpoch) return null;
+    var activeProfile = initialProfile;
+    if (refreshSubscription && initialProfile is RemoteProfileEntity) {
+      activeProfile = await _refreshSubscriptionBeforeConnect(initialProfile, epoch) ?? initialProfile;
+      if (epoch != _connectEpoch) return null;
+    }
     // Read before connecting: a failed start sends the core restart signal, which marks this
     // notifier out of date until the next frame, and debug builds refuse any ref call until then.
     final dialogs = ref.read(dialogNotifierProvider.notifier);
@@ -337,6 +356,91 @@ class ConnectionNotifier extends _$ConnectionNotifier with AppLogger {
       await startedByUser.update(false);
     }).run();
     return failure;
+  }
+
+  /// EPIC World: how long a subscription refresh started by a connect tap may hold the connect
+  /// before it gives up and connects with the stored config.
+  static const subscriptionRefreshOnConnectTimeout = Duration(seconds: 5);
+
+  /// After cancelling a timed-out refresh, how long the cancelled request may take to let go of
+  /// the core before the connect goes on anyway.
+  static const _refreshCancelGrace = Duration(seconds: 1);
+
+  /// EPIC World: refreshes [profile] when it is a subscription older than the interval chosen in
+  /// settings (see [Preferences.refreshSubscriptionOnConnect]), so a connect tap starts with the
+  /// latest servers, also when the provider changed their names on the central panel. Silent: no
+  /// refresh when the setting is off, the profile's auto-update is off or it is still fresh; a
+  /// failure or [subscriptionRefreshOnConnectTimeout] leaves the stored config in place. Returns
+  /// the updated profile when the refresh finished in time, otherwise null.
+  Future<ProfileEntity?> _refreshSubscriptionBeforeConnect(RemoteProfileEntity profile, int epoch) async {
+    if (!ref.read(Preferences.refreshSubscriptionOnConnect)) return null;
+    if (profile.userOverride?.isAutoUpdateDisable ?? false) return null;
+    final hours = ref.read(Preferences.refreshSubscriptionOnConnectAfter);
+    if (hours > 0) {
+      final age = DateTime.now().difference(profile.lastUpdate);
+      if (age < Duration(hours: hours)) {
+        loggy.debug("subscription [${profile.id}] is fresh (age: $age); not refreshing before connect");
+        return null;
+      }
+    }
+    if (epoch != _connectEpoch) return null;
+    loggy.info("subscription [${profile.id}] is stale; refreshing before connect");
+    final indicator = ref.read(subscriptionRefreshOnConnectProvider.notifier);
+    indicator.begin();
+    state = const AsyncData(Connecting());
+    final cancel = CancelToken();
+    final done = Completer<ProfileEntity?>();
+    Timer? grace;
+    void finish(ProfileEntity? result) {
+      if (!done.isCompleted) done.complete(result);
+    }
+
+    final update = ref
+        .read(updateProfileNotifierProvider(profile.id).notifier)
+        .updateProfile(profile, isBulk: true, cancelToken: cancel, reconnectActive: false);
+    unawaited(
+      update.then(
+        (_) async {
+          if (done.isCompleted) return;
+          try {
+            if (ref.read(updateProfileNotifierProvider(profile.id)).hasError) {
+              loggy.warning(
+                "subscription [${profile.id}] refresh before connect failed; connecting with the stored config",
+              );
+              finish(null);
+              return;
+            }
+            final repo = await ref.read(profileRepositoryProvider.future);
+            final updated = (await repo.getById(profile.id).run()).toNullable();
+            finish(updated is RemoteProfileEntity ? updated : null);
+          } catch (e) {
+            loggy.warning("could not read the refreshed subscription [${profile.id}]", e);
+            finish(null);
+          }
+        },
+        onError: (Object e, StackTrace st) {
+          loggy.warning("subscription [${profile.id}] refresh before connect failed", e, st);
+          finish(null);
+        },
+      ),
+    );
+    final timer = Timer(subscriptionRefreshOnConnectTimeout, () {
+      if (done.isCompleted) return;
+      loggy.info(
+        "subscription [${profile.id}] refresh before connect took over "
+        "${subscriptionRefreshOnConnectTimeout.inSeconds}s; connecting with the stored config",
+      );
+      cancel.cancel("refresh before connect timed out");
+      // A cancelled download usually ends at once; the grace caps the wait for it.
+      grace = Timer(_refreshCancelGrace, () => finish(null));
+    });
+    try {
+      return await done.future;
+    } finally {
+      timer.cancel();
+      grace?.cancel();
+      indicator.end();
+    }
   }
 
   /// The profile's config, downloaded again when it is gone and the profile is remote. iOS deleted
@@ -420,3 +524,17 @@ class SingleCall {
 }
 
 /// Whether the core is hot reloading; only the connection button shows it.
+
+/// EPIC World: whether a connect tap is first refreshing a stale subscription; the connect
+/// button shows «به‌روزرسانی سابسکریپشن…» and ignores taps while true.
+final subscriptionRefreshOnConnectProvider =
+    NotifierProvider<SubscriptionRefreshOnConnectNotifier, bool>(SubscriptionRefreshOnConnectNotifier.new);
+
+class SubscriptionRefreshOnConnectNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void begin() => state = true;
+
+  void end() => state = false;
+}

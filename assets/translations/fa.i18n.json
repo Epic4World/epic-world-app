@@ -831,7 +831,13 @@
       },
       "subscription": {
         "title": "اطلاعات دستگاه",
-        "subtitle": "User agent، شناسهٔ دستگاه و کلید رمزگذاری کانفیگ"
+        "subtitle": "User agent، شناسهٔ دستگاه و کلید رمزگذاری کانفیگ",
+        "refreshOnConnect": "به‌روزرسانی سابسکریپشن هنگام اتصال",
+        "refreshOnConnectMsg": "وقتی دکمهٔ اتصال را می‌زنید و از آخرین به‌روزرسانی سابسکریپشن بیشتر از بازهٔ زیر گذشته باشد، اول تازه‌سازی می‌شود و بعد وصل می‌شود. اگر سرور در چند ثانیه جواب نداد، با کانفیگ ذخیره‌شده وصل می‌شود.",
+        "refreshOnConnectInterval": "بازهٔ تازه‌سازی",
+        "refreshOnConnectEveryTime": "هر بار",
+        "refreshOnConnectHour": "ساعت",
+        "refreshOnConnectHours": "ساعت"
       },
       "general": {
         "title": "عمومی",
@@ -2404,6 +2410,7 @@
     "waiting": "در جستجوی اینترنت آزاد…",
     "noAvailableProxies": "اتصال ناموفق",
     "hotReloading": "در حال اعمال تغییرات…",
+    "refreshingSubscription": "به‌روزرسانی سابسکریپشن…",
     "connected": "متصل شد",
     "disconnect": "قطع اتصال",
     "disconnecting": "در حال قطع اتصال…",

@@ -973,7 +973,13 @@
       },
       "subscription": {
         "title": "Device info",
-        "subtitle": "User agent, device ID and the config encryption key"
+        "subtitle": "User agent, device ID and the config encryption key",
+        "refreshOnConnect": "Refresh subscription on connect",
+        "refreshOnConnectMsg": "When you tap connect and the subscription is older than the chosen interval, it is refreshed first, then connects. If the server doesn’t answer within a few seconds, it connects with the saved config.",
+        "refreshOnConnectInterval": "Refresh interval",
+        "refreshOnConnectEveryTime": "Every time",
+        "refreshOnConnectHour": "hour",
+        "refreshOnConnectHours": "hours"
       },
       "general": {
         "title": "General",
@@ -2549,6 +2555,7 @@
     "waiting": "Searching for freedom…",
     "noAvailableProxies": "Connection failed",
     "hotReloading": "Applying changes…",
+    "refreshingSubscription": "Updating subscription…",
     "connected": "Connected",
     "disconnect": "Disconnect",
     "disconnecting": "Disconnecting…",

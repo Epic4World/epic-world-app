@@ -30,7 +30,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// What the button shows, one value per look.
-enum _Look { loading, disconnected, connecting, waiting, noProxies, connected, hotReloading, disconnecting, failed }
+enum _Look { loading, disconnected, refreshing, connecting, waiting, noProxies, connected, hotReloading, disconnecting, failed }
 
 /// One look per status the core reports. The core decides when the tunnel is waiting for a ping
 /// and when it is connected; the button only shows it.
@@ -60,26 +60,32 @@ class ConnectionButton extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider).requireValue;
     final status = ref.watch(connectionNotifierProvider);
-    final look = _held(_lookOf(status));
+    final refreshing = ref.watch(subscriptionRefreshOnConnectProvider);
+    final heldLook = _held(_lookOf(status));
+    final look = refreshing ? _Look.refreshing : heldLook;
 
     // What a tap does follows the core alone, and the core can be stopped whatever it is doing: a
     // tunnel that is up, a start in progress, and a hot reload all turn off at once, and the core
     // cancels what it was busy with.
-    final stop = switch (status) {
-      AsyncData(value: Connected() || Waiting() || NoAvailableProxies() || Connecting() || HotReloading()) =>
-        () => ref.read(connectionNotifierProvider.notifier).toggleConnection(),
-      _ => null,
-    };
+    final stop = refreshing
+        ? null
+        : switch (status) {
+            AsyncData(value: Connected() || Waiting() || NoAvailableProxies() || Connecting() || HotReloading()) =>
+              () => ref.read(connectionNotifierProvider.notifier).toggleConnection(),
+            _ => null,
+          };
     // With the kill switch on, a tap does not stop the connection: only holding the button until
     // its ring fills does, so a stray tap never sends the traffic out unprotected.
     final killSwitch = ref.watch(ConfigOptions.killSwitchHoldToStop);
-    final holdToStop = killSwitch && stop != null;
-    final onTap = switch (status) {
-      AsyncData(value: Disconnected()) || AsyncError() => () => _connect(ref),
-      _ when holdToStop =>
-        () => ref.read(inAppNotificationControllerProvider).showInfoToast(t.pages.killSwitch.stopHint),
-      _ => stop,
-    };
+    final holdToStop = !refreshing && killSwitch && stop != null;
+    final onTap = refreshing
+        ? null
+        : switch (status) {
+            AsyncData(value: Disconnected()) || AsyncError() => () => _connect(ref),
+            _ when holdToStop =>
+              () => ref.read(inAppNotificationControllerProvider).showInfoToast(t.pages.killSwitch.stopHint),
+            _ => stop,
+          };
 
     final failure = switch (status) {
       AsyncError(:final ConnectionFailure error) => error,
@@ -117,6 +123,7 @@ class ConnectionButton extends HookConsumerWidget {
       label: switch (look) {
         _Look.loading => "",
         _Look.disconnected => t.connection.tapToConnect,
+        _Look.refreshing => t.connection.refreshingSubscription,
         _Look.connecting => t.connection.connecting,
         _Look.waiting => t.connection.waiting,
         _Look.noProxies => t.connection.noAvailableProxies,
@@ -149,7 +156,8 @@ class ConnectionButton extends HookConsumerWidget {
         _Look.noProxies => const Color.fromARGB(255, 185, 176, 103),
         _Look.failed => Colors.red,
         // the logo's own blue while the connection is on its way
-        _Look.connecting || _Look.waiting || _Look.hotReloading || _Look.disconnecting => const Color(0xFFFF751F),
+        _Look.refreshing || _Look.connecting || _Look.waiting || _Look.hotReloading || _Look.disconnecting =>
+          const Color(0xFFFF751F),
         _ => buttonTheme.idleColor!,
       },
       image: switch (look) {
@@ -315,7 +323,7 @@ class _ConnectionButton extends HookWidget {
 
   EclipseLook get _eclipseLook => switch (look) {
     _Look.loading || _Look.disconnected => EclipseLook.idle,
-    _Look.connecting => EclipseLook.starting,
+    _Look.refreshing || _Look.connecting => EclipseLook.starting,
     _Look.disconnecting => EclipseLook.stopping,
     _Look.waiting || _Look.hotReloading => EclipseLook.waiting,
     _Look.connected when searching => EclipseLook.waiting,

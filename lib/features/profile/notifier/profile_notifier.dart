@@ -442,10 +442,16 @@ class UpdateProfileNotifier extends _$UpdateProfileNotifier with AppLogger {
   /// Updates [profile]; while its server asks for a user name and password, asks the user for them
   /// and keeps them in its link once the update with them succeeds: the link stays as it is when
   /// they are refused. A bulk update runs unattended and does not ask.
-  TaskEither<ProfileFailure, Unit> _update(RemoteProfileEntity profile, {required bool isBulk}) => TaskEither(() async {
+  TaskEither<ProfileFailure, Unit> _update(
+    RemoteProfileEntity profile, {
+    required bool isBulk,
+    CancelToken? cancelToken,
+  }) => TaskEither(() async {
     var url = profile.url;
     while (true) {
-      final result = await _profilesRepo.upsertRemote(url, profileId: profile.id, onSkipped: (s) => _skipped = s).run();
+      final result = await _profilesRepo
+          .upsertRemote(url, profileId: profile.id, cancelToken: cancelToken, onSkipped: (s) => _skipped = s)
+          .run();
       final failure = result.getLeft().toNullable();
       // a link encrypted with the app key is the core's alone to open: credentials can not be put in it
       if (isBulk || isEncryptedLink(url)) return result;
@@ -461,25 +467,50 @@ class UpdateProfileNotifier extends _$UpdateProfileNotifier with AppLogger {
 
   /// Updates [profile]. While an update of it is already under way, waits for that one instead of
   /// starting another: once this returns, [state] holds the outcome, which "update all" reads.
-  Future<void> updateProfile(RemoteProfileEntity profile, {bool isBulk = false}) {
+  /// [cancelToken] stops a download in progress; [reconnectActive] false leaves reconnecting a
+  /// running tunnel to the caller (EPIC World: the connect tap refreshes before it connects).
+  Future<void> updateProfile(
+    RemoteProfileEntity profile, {
+    bool isBulk = false,
+    CancelToken? cancelToken,
+    bool reconnectActive = true,
+  }) {
     if (_running case final running?) return running;
-    return _running = _updateProfile(profile, isBulk: isBulk).whenComplete(() => _running = null);
+    return _running = _updateProfile(
+      profile,
+      isBulk: isBulk,
+      cancelToken: cancelToken,
+      reconnectActive: reconnectActive,
+    ).whenComplete(() => _running = null);
   }
 
-  Future<void> _updateProfile(RemoteProfileEntity profile, {required bool isBulk}) async {
+  Future<void> _updateProfile(
+    RemoteProfileEntity profile, {
+    required bool isBulk,
+    CancelToken? cancelToken,
+    required bool reconnectActive,
+  }) async {
     // The bulk update reads this provider with no listener, so its disposeDelay runs from the start,
     // and a download that takes longer (slow or filtered networks, retries and fallbacks) would
     // find the provider disposed and fail on its next `ref` use.
-    await ref.keepAliveWhile(() => _updateAndReport(profile, isBulk: isBulk), linger: _idleDelay);
+    await ref.keepAliveWhile(
+      () => _updateAndReport(profile, isBulk: isBulk, cancelToken: cancelToken, reconnectActive: reconnectActive),
+      linger: _idleDelay,
+    );
   }
 
-  Future<void> _updateAndReport(RemoteProfileEntity profile, {required bool isBulk}) async {
+  Future<void> _updateAndReport(
+    RemoteProfileEntity profile, {
+    required bool isBulk,
+    CancelToken? cancelToken,
+    required bool reconnectActive,
+  }) async {
     _resetTimer?.cancel();
     _skipped = null;
     state = const AsyncLoading();
     if (!isBulk) await ref.read(hapticServiceProvider.notifier).lightImpact();
     state = await AsyncValue.guard(() async {
-      return await _update(profile, isBulk: isBulk)
+      return await _update(profile, isBulk: isBulk, cancelToken: cancelToken)
           .match(
             (err) {
               loggy.warning("failed to update profile", err);
@@ -488,12 +519,14 @@ class UpdateProfileNotifier extends _$UpdateProfileNotifier with AppLogger {
             (_) async {
               loggy.info('successfully updated profile');
 
-              final active = await ref.read(activeProfileProvider.future);
-              if (active != null && active.id == profile.id) {
-                // the profile as stored now, so what its new headers override is sent to the core,
-                // which leaves a connection whose config did not change alone
-                final updated = (await _profilesRepo.getById(profile.id).run()).toNullable();
-                await ref.read(connectionNotifierProvider.notifier).reconnect(updated ?? active);
+              if (reconnectActive) {
+                final active = await ref.read(activeProfileProvider.future);
+                if (active != null && active.id == profile.id) {
+                  // the profile as stored now, so what its new headers override is sent to the core,
+                  // which leaves a connection whose config did not change alone
+                  final updated = (await _profilesRepo.getById(profile.id).run()).toNullable();
+                  await ref.read(connectionNotifierProvider.notifier).reconnect(updated ?? active);
+                }
               }
               return unit;
             },

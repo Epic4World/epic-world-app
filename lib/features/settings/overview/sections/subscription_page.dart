@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:hiddify/core/app_info/app_info_provider.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
+import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/features/profile/data/subscription_identity.dart';
 import 'package:hiddify/features/profile/protection/config_public_key_tile.dart';
 import 'package:hiddify/features/settings/widget/preference_tile.dart';
@@ -20,6 +21,28 @@ class SubscriptionPage extends ConsumerWidget {
       appBar: AppBar(title: Text(t.pages.settings.subscription.title)),
       body: ListView(
         children: [
+          // EPIC World: when tapping connect, refresh a subscription older than the chosen interval
+          // before connecting, silently falling back to the stored config when it does not answer
+          SwitchListTile.adaptive(
+            title: Text(t.pages.settings.subscription.refreshOnConnect),
+            subtitle: Text(t.pages.settings.subscription.refreshOnConnectMsg),
+            secondary: const Icon(Icons.sync_rounded),
+            value: ref.watch(Preferences.refreshSubscriptionOnConnect),
+            onChanged: ref.read(Preferences.refreshSubscriptionOnConnect.notifier).update,
+          ),
+          ChoicePreferenceWidget<int>(
+            title: t.pages.settings.subscription.refreshOnConnectInterval,
+            icon: Icons.schedule_rounded,
+            enabled: ref.watch(Preferences.refreshSubscriptionOnConnect),
+            selected: ref.watch(Preferences.refreshSubscriptionOnConnectAfter),
+            preferences: ref.watch(Preferences.refreshSubscriptionOnConnectAfter.notifier),
+            choices: const [0, 1, 3, 6, 12, 24, 48, 168],
+            presentChoice: (hours) => switch (hours) {
+              0 => t.pages.settings.subscription.refreshOnConnectEveryTime,
+              1 => '1 ${t.pages.settings.subscription.refreshOnConnectHour}',
+              _ => '$hours ${t.pages.settings.subscription.refreshOnConnectHours}',
+            },
+          ),
           // what subscription requests tell the provider: the user agent a panel picks the format
           // by, and the device id a panel limits the devices of a subscription by
           ValuePreferenceWidget(
