@@ -395,6 +395,8 @@ jobs:
           # in the app's About > Check for update and the daily check.
           tag="v6.2.1+${code}"
           cat > notes.md <<'MD'
+          <div dir="rtl">
+
           ## EPIC World V1.3
 
           **رفع خطای «App not installed» هنگام نصب از صفر نسخهٔ یونیورسال اندروید**
@@ -423,15 +425,21 @@ jobs:
           - `EPIC-World-Windows-Setup-x64.exe` — نصب‌کننده
           - `EPIC-World-Windows-Portable-x64.zip` — نسخهٔ پرتابل
 
+          </div>
+
           ## SHA-256
 
           ```
           SHA256_LIST
           ```
 
+          <div dir="rtl">
+
           نسخه: `6.2.1+VERSION_CODE`
 
           ریلیزهای قبلی (`epic-world-20261224-30`، `v6.2.1+60231`، `v6.2.1+60232`، `v6.2.1+60233`) دست‌نخورده مانده‌اند. هسته در فورک ساخته شده و سه سکرت اصلی هیدیفای (کلید کانفیگ‌های محافظت‌شده، کانفیگ Psiphon و کلید گزارش تشخیصی) در آن نبود؛ کانفیگ‌های محافظت‌شده و Psiphon در این هسته نیستند.
+
+          </div>
           MD
           abis=$(unzip -Z1 out/EPIC-World-Android-universal.apk | sed -n 's#^lib/\([^/]*\)/.*#\1#p' | sort -u | paste -sd, -)
           echo "universal ABIs: $abis"
