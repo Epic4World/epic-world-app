@@ -69,8 +69,8 @@ class AppUpdateNotifier extends _$AppUpdateNotifier with AppLogger {
               // (6.2.1+60344 over 6.2.1+60212): the same version with a higher build is newer too
               final latestBuild = int.tryParse(remote.buildNumber) ?? 0;
               final currentBuild = int.tryParse(appInfo.buildNumber) ?? 0;
-              final isNewer = latestVersion > currentVersion ||
-                  (latestVersion == currentVersion && latestBuild > currentBuild);
+              final order = latestVersion.compareTo(currentVersion);
+              final isNewer = order > 0 || (order == 0 && latestBuild > currentBuild);
               if (isNewer) {
                 // one build ignored, not every later build of the same version
                 if (remote.releaseTag == _ignoreReleasePref.read() || remote.version == _ignoreReleasePref.read()) {
