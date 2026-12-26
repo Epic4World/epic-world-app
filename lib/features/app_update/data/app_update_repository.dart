@@ -51,11 +51,23 @@ class AppUpdateRepositoryImpl with ExceptionHandler, InfraLogger implements AppU
             if (includePreReleases || !parsed.preRelease) parsed,
       ];
       if (releases.isEmpty) return left(const AppUpdateFailure.unexpected());
-      // the newest by version, not by the order GitHub lists them in
-      final latest = releases.reduce((a, b) => _version(b) > _version(a) ? b : a);
+      // the newest by version, not by the order GitHub lists them in; builds of the same version
+      // (6.2.1+60344 over 6.2.1+60212) are ordered by their build number
+      final latest = releases.reduce((a, b) => _isNewer(b, a) ? b : a);
       return right(latest);
     }, AppUpdateFailure.unexpected);
   }
 
   static Version _version(RemoteVersionEntity release) => Version.parse(release.version);
+
+  /// Whether [b] is a newer release than [a]: a higher version, or the same version with a higher
+  /// build number (the `+60344` of the tag).
+  static bool _isNewer(RemoteVersionEntity b, RemoteVersionEntity a) {
+    final vb = _version(b), va = _version(a);
+    if (vb != va) return vb > va;
+    return buildNumberOf(b) > buildNumberOf(a);
+  }
+
+  /// The `+N` of a release tag as a number; 0 when it has none.
+  static int buildNumberOf(RemoteVersionEntity release) => int.tryParse(release.buildNumber) ?? 0;
 }
