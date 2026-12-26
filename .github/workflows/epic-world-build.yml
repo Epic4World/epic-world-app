@@ -1,9 +1,10 @@
 name: EPIC World build
 
 # Push to main: builds the app from this tree for Android and Windows with the fixed
-# hiddify-core (v6.2.1-epic.1: a server renamed in the central panel keeps its new name
-# after a subscription update), and publishes both platforms as a new release. Earlier
-# releases are not touched.
+# hiddify-core (v6.2.1-epic.2: a server renamed in the central panel keeps its new name
+# after a subscription update, on Android and Windows, for numbered subscription links and
+# plain tags alike), and publishes both platforms as a new release. Earlier releases are not
+# touched.
 
 on:
   push:
@@ -341,7 +342,7 @@ jobs:
           cat > notes.md <<'MD'
           ## تغییرات
 
-          - **رفع باگ آپدیت سابسکریپشن:** هستهٔ `hiddify-core` حالا اسم جدید سروری را که در پنل مرکزی عوض شده نگه می‌دارد (`v6.2.1-epic.1`، [PR #280](https://github.com/hiddify/hiddify-core/pull/280))؛ بعد از آپدیت سابسکریپشن دیگر با اسم قبلی برنمی‌گردد. روی اندروید و ویندوز.
+          - **رفع باگ آپدیت سابسکریپشن:** هستهٔ `hiddify-core` حالا اسم جدید سروری را که در پنل مرکزی عوض شده نگه می‌دارد (`v6.2.1-epic.2`)؛ بعد از آپدیت سابسکریپشن دیگر با اسم قبلی برنمی‌گردد. این بار نام سرور در کلید مقایسهٔ همهٔ پروکسی‌ها هست: هم لینک‌های شماره‌دار سابسکریپشن (`name § N`) و هم تگ‌های ساده (`name`، `name §default§`، پسوندهای زنجیره‌ای)؛ پس روی اندروید و ویندوز اسم‌ها درست عوض می‌شوند.
           - **آپدیت داخل اپ:** دکمهٔ «بررسی آپدیت» در About و بررسی روزانهٔ شروع اپ، نسخهٔ جدید را از ریلیزهای همین مخزن پیدا می‌کند و روی اندروید (APK) و ویندوز (Setup) دانلود و نصب می‌کند؛ بدون باز کردن صفحهٔ گیت‌هاب. یک بیلد جدیدتر از همان نسخه (`6.2.1+602NN` بالاتر) هم آپدیت حساب می‌شود.
           - **پیام «آخرین نسخه»:** حالا نسخه‌ای را که بررسی آپدیت پیدا کرده نشان می‌دهد؛ یعنی اگر روی بیلد جدیدتر از `6.2.1+60231` هستید، عبارت «شما در حال استفاده از آخرین نسخه هستید» درست است و یعنی خودِ نسخهٔ نصب‌شده آخرین بیلد است.
 
