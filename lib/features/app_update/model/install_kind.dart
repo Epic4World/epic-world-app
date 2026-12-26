@@ -58,17 +58,23 @@ enum InstallKind {
   ReleaseAsset? assetIn(RemoteVersionEntity release, {List<String> abis = const [], bool arm64 = false}) =>
       switch (this) {
         androidApk =>
-          release.asset(switch (abis.firstOrNull) {
-                'arm64-v8a' => 'Hiddify-Android-arm64.apk',
-                'armeabi-v7a' => 'Hiddify-Android-arm7.apk',
-                'x86_64' => 'Hiddify-Android-x86_64.apk',
-                _ => 'Hiddify-Android-universal.apk',
+          _releaseAsset(release, switch (abis.firstOrNull) {
+                'arm64-v8a' => 'Android-arm64.apk',
+                'armeabi-v7a' => 'Android-arm7.apk',
+                'x86_64' => 'Android-x86_64.apk',
+                _ => 'Android-universal.apk',
               }) ??
-              release.asset('Hiddify-Android-universal.apk'),
-        windowsSetup => release.asset('Hiddify-Windows-Setup-x64.exe'),
+              _releaseAsset(release, 'Android-universal.apk'),
+        windowsSetup => _releaseAsset(release, 'Windows-Setup-x64.exe'),
         linuxAppImage => release.asset('Hiddify-Linux-${arm64 ? 'arm64' : 'x64'}.AppImage'),
         linuxDeb => release.asset('Hiddify-Debian-${arm64 ? 'arm64' : 'x64'}.deb'),
         macOS => release.asset('Hiddify-MacOS.dmg'),
         store || windowsPortable || linuxOther => null,
       };
+
+  /// The asset of the EPIC World releases (`EPIC-World-Android-arm64.apk`,
+  /// `EPIC-World-Windows-Setup-x64.exe`), else upstream's `Hiddify-…` name in a release that
+  /// still carries it.
+  static ReleaseAsset? _releaseAsset(RemoteVersionEntity release, String name) =>
+      release.asset('EPIC-World-$name') ?? release.asset('Hiddify-$name');
 }
