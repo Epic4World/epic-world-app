@@ -329,11 +329,19 @@ jobs:
           code="${BUILD_NUMBER:-$((60200 + GITHUB_RUN_NUMBER))}"
           echo "Version code: $code"
           (cd out && sha256sum "${files[@]}")
-          tag="epic-world-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+          # The tag names the version and build number (v6.2.1+602NN): the app's own update
+          # checker reads it to tell this build from the one installed, and the release is listed
+          # in the app's About > Check for update and the daily check.
+          tag="v6.2.1+${code}"
           cat > notes.md <<'MD'
-          **نسخهٔ جدید EPIC World** — هستهٔ `hiddify-core` با رفع باگ آپدیت سابسکریپشن (`v6.2.1-epic.1`، [PR #280](https://github.com/hiddify/hiddify-core/pull/280)): بعد از آپدیت سابسکریپشن، سروری که در پنل مرکزی اسمش عوض شده دیگر با اسم قبلی برنمی‌گردد و اسم جدیدش نمایش داده می‌شود. روی اندروید و ویندوز.
+          ## تغییرات
+
+          - **رفع باگ آپدیت سابسکریپشن:** هستهٔ `hiddify-core` حالا اسم جدید سروری را که در پنل مرکزی عوض شده نگه می‌دارد (`v6.2.1-epic.1`، [PR #280](https://github.com/hiddify/hiddify-core/pull/280))؛ بعد از آپدیت سابسکریپشن دیگر با اسم قبلی برنمی‌گردد. روی اندروید و ویندوز.
+          - **آپدیت داخل اپ:** دکمهٔ «بررسی آپدیت» در About و بررسی روزانهٔ شروع اپ، نسخهٔ جدید را از ریلیزهای همین مخزن پیدا می‌کند و روی اندروید (APK) و ویندوز (Setup) دانلود و نصب می‌کند؛ بدون باز کردن صفحهٔ گیت‌هاب.
 
           نسخه: `6.2.1+VERSION_CODE`
+
+          ## دانلودها
 
           **اندروید** (ساخته‌شده از همین کد، با کلید ثابت EPIC World امضا شده و روی نسخهٔ نصب‌شده به‌صورت آپدیت می‌نشیند):
 
@@ -352,10 +360,16 @@ jobs:
           for f in "${files[@]}"; do out_files+=("out/$f"); done
           gh release create "$tag" "${out_files[@]}" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "EPIC World $tag" \
+            --title "EPIC World 6.2.1+${code}" \
             --notes-file notes.md \
             --latest
-          echo "Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
+          tag_url="${tag/+/%2B}"
+          echo "Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag_url" >> "$GITHUB_STEP_SUMMARY"
           count=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')
           echo "$tag assets: $count"
           if [ "$count" -ne 6 ]; then echo "::error::$tag has $count assets, expected 6"; exit 1; fi
+          # the app's updater refuses an asset without a SHA-256 digest: GitHub must have one for all six
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | select((.digest // "") | startswith("sha256:") | not) | .name' | while read -r missing; do
+            echo "::error::$missing has no sha256 digest"; exit 1
+          done
