@@ -33,6 +33,7 @@ import 'package:hiddify/features/settings/overview/sections/general_page.dart';
 import 'package:hiddify/features/settings/overview/sections/inbound_options_page.dart';
 import 'package:hiddify/features/settings/overview/sections/auto_select_page.dart';
 import 'package:hiddify/features/settings/overview/sections/routing_options_page.dart';
+import 'package:hiddify/features/settings/overview/sections/refresh_on_connect_page.dart';
 import 'package:hiddify/features/settings/overview/sections/subscription_page.dart';
 import 'package:hiddify/features/settings/overview/sections/tls_tricks_page.dart';
 import 'package:hiddify/features/settings/overview/settings_page.dart';
@@ -60,25 +61,23 @@ final loadingConfig = RoutingConfig(
 
 // EPIC World: the branch order here is the order of the rail / navigation bar destinations
 // (my_adaptive_layout.dart), so a destination index and a branch index are the same number.
-String getNameOfBranch(bool isMobileBreakpoint, bool showProfilesAction, int index) => isMobileBreakpoint
-    ? ['home', 'routing', 'settings'][index]
-    : ['home', if (showProfilesAction) 'profiles', 'routing', 'settings'][index];
+// Profiles sits between home and routing on both a phone and a PC.
+String getNameOfBranch(bool isMobileBreakpoint, bool showProfilesAction, int index) =>
+    ['home', if (showProfilesAction) 'profiles', 'routing', 'settings'][index];
 
-int getIndexOfBranch(bool isMobileBreakpoint, bool showProfilesAction, String name) => isMobileBreakpoint
-    ? ['home', 'routing', 'settings'].indexOf(name)
-    : ['home', if (showProfilesAction) 'profiles', 'routing', 'settings'].indexOf(name);
+int getIndexOfBranch(bool isMobileBreakpoint, bool showProfilesAction, String name) =>
+    ['home', if (showProfilesAction) 'profiles', 'routing', 'settings'].indexOf(name);
 
 @Riverpod(keepAlive: true)
 class RoutingConfigNotifier extends _$RoutingConfigNotifier {
   @override
   RoutingConfig build() {
     final isMobileBreakpoint = ref.watch(isMobileBreakpointProvider);
-    final bool showProfilesAction;
-    if (isMobileBreakpoint == true) {
-      showProfilesAction = false;
-    } else {
-      showProfilesAction = ref.watch(hasAnyProfileProvider).value ?? false;
-    }
+    final hasAnyProfile = ref.watch(hasAnyProfileProvider).value ?? false;
+    // EPIC World: a phone gets the profiles tab as well, between home and routing, so it lists
+    // the profiles and switches the active one the same way the desktop rail does. A desktop
+    // still keeps it out of the rail until there is a profile.
+    final showProfilesAction = isMobileBreakpoint == true || hasAnyProfile;
     if (isMobileBreakpoint == null) return loadingConfig;
     return RoutingConfig(
       redirect: (context, state) {
@@ -174,19 +173,6 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
                         path: 'connections',
                         pageBuilder: (_, state) =>
                             customTransition(TransitionType.slide, state.pageKey, const ConnectionsPage()),
-                      ),
-                    if (isMobileBreakpoint)
-                      GoRoute(
-                        name: 'profileDetails',
-                        path: 'profile-details/:id',
-                        pageBuilder: (_, state) => customTransition(
-                          TransitionType.fade,
-                          state.pageKey,
-                          ProfileDetailsPage(
-                            id: state.pathParameters['id']!,
-                            cleanUp: state.uri.queryParameters['cleanUp'] == '1',
-                          ),
-                        ),
                       ),
                   ],
                 ),
@@ -345,6 +331,12 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
                       path: 'subscription',
                       pageBuilder: (_, state) =>
                           customTransition(TransitionType.slide, state.pageKey, const SubscriptionPage()),
+                    ),
+                    GoRoute(
+                      name: 'refreshOnConnect',
+                      path: 'refresh-on-connect',
+                      pageBuilder: (_, state) =>
+                          customTransition(TransitionType.slide, state.pageKey, const RefreshOnConnectPage()),
                     ),
                     GoRoute(
                       name: 'killSwitchOptions',

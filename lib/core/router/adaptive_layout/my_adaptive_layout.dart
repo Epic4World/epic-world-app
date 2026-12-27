@@ -163,11 +163,12 @@ class MyAdaptiveLayout extends HookConsumerWidget {
   }
 
   List<ShellRouteAction> _actions(Translations t, bool showProfilesAction, bool isMobileBreakpoint) => [
-    // EPIC World: home, routing (between the two on purpose, as a tab of its own) and settings;
-    // connections, logs and about are kept out of the navigation for beginners, their routes and
-    // pages still exist. The order matches the branches in routing_config_notifier.dart.
+    // EPIC World: home, profiles, routing and settings. Connections, logs and about are kept out
+    // of the navigation for beginners, their routes and pages still exist. The order matches the
+    // branches in routing_config_notifier.dart; profiles sits between home and routing on a
+    // phone as well as on a PC, so the profiles can be listed and switched.
     ShellRouteAction(Icons.power_settings_new_rounded, t.pages.home.title),
-    if (showProfilesAction && !isMobileBreakpoint) ShellRouteAction(Icons.view_list_rounded, t.pages.profiles.title),
+    if (showProfilesAction) ShellRouteAction(Icons.view_list_rounded, t.pages.profiles.title),
     ShellRouteAction(Icons.route_rounded, t.pages.settings.routing.title),
     ShellRouteAction(Icons.settings_rounded, t.pages.settings.title),
   ];

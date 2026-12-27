@@ -158,6 +158,14 @@ class SettingsPage extends HookConsumerWidget {
             subtitle: Text(t.pages.settings.subscription.subtitle),
             namedLocation: context.namedLocation('subscriptionOptions'),
           ),
+          // EPIC World: refreshing a stale subscription when connecting has a tab of its own
+          // instead of living inside the device info page
+          SettingsSection(
+            title: t.pages.settings.subscription.refreshOnConnect,
+            icon: Icons.sync_rounded,
+            subtitle: Text(t.pages.settings.subscription.refreshOnConnectSubtitle),
+            namedLocation: context.namedLocation('refreshOnConnect'),
+          ),
           // EPIC World: the size of the app's text, a slider of its own
           const FontSizeSection(),
           const ChainSection(),
